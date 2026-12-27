@@ -32,27 +32,24 @@ const SAMPLE_EXTENSION_JSON = JSON.stringify(
   {
     id: 'arxiv-paper-shelf',
     nameZh: 'ArXiv 论文速查',
-    nameEn: 'ArXiv Paper Shelf',
     descriptionZh: '在工作台快速直达最新学术预印本，辅助深度文献精读。',
-    descriptionEn: 'Quickly jump to fresh research preprints during deep study sessions.',
     version: '1.0.0',
-    author: 'Community',
+    author: '社区贡献',
     slots: ['sidebar', 'top-bar'],
     permissions: ['network:external-link'],
     quickActionLabelZh: '打开 ArXiv',
-    quickActionLabelEn: 'Open ArXiv',
     quickActionUrl: 'https://arxiv.org',
   },
   null,
   2
 );
 
-const SLOT_LABELS: Record<ExtensionManifest['slots'][number], { zh: string; en: string }> = {
-  desk: { zh: '桌面', en: 'Desk' },
-  sidebar: { zh: '侧栏', en: 'Sidebar' },
-  'top-bar': { zh: '顶栏', en: 'Top Bar' },
-  modal: { zh: '弹窗', en: 'Modal' },
-  shortcut: { zh: '快捷键', en: 'Shortcut' },
+const SLOT_LABELS: Record<ExtensionManifest['slots'][number], string> = {
+  desk: '桌面',
+  sidebar: '侧栏',
+  'top-bar': '顶栏',
+  modal: '弹窗',
+  shortcut: '快捷键',
 };
 
 function ExtensionIcon({ icon }: { icon: ExtensionManifest['icon'] }) {
@@ -81,7 +78,7 @@ function ExtensionIcon({ icon }: { icon: ExtensionManifest['icon'] }) {
 type FilterTab = 'all' | ExtensionCategory;
 
 export function ExtensionCenterView() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const enabledExtensions = useWorkspaceStore((s) => s.enabledExtensions);
   const customExtensions = useWorkspaceStore((s) => s.customExtensions);
   const setExtensionEnabled = useWorkspaceStore((s) => s.setExtensionEnabled);
@@ -131,13 +128,7 @@ export function ExtensionCenterView() {
 
   const handleToggle = (ext: ExtensionManifest, nextEnabled: boolean) => {
     setExtensionEnabled(ext.id, nextEnabled);
-    const label = isZh ? ext.nameZh : ext.nameEn;
-    pushToast(
-      isZh
-        ? `${nextEnabled ? '已启用' : '已停用'}「${label}」`
-        : `${nextEnabled ? 'Enabled' : 'Disabled'} "${label}"`,
-      nextEnabled ? 'success' : 'info'
-    );
+    pushToast(`${nextEnabled ? '已启用' : '已停用'}「${ext.nameZh}」`, nextEnabled ? 'success' : 'info');
   };
 
   const canQuickOpen = (ext: ExtensionManifest): boolean => {
@@ -177,22 +168,14 @@ export function ExtensionCenterView() {
     try {
       await desktopBridge.openExternalUrl(ext.quickActionUrl);
     } catch {
-      pushToast(
-        isZh ? '链接地址无效或无法打开' : 'Unable to open extension link',
-        'warning'
-      );
+      pushToast('链接地址无效或无法打开', 'warning');
     }
   };
 
   const handleInstall = () => {
     if (!validation?.valid || !validation.manifest) return;
     installCustomExtension(validation.manifest);
-    pushToast(
-      isZh
-        ? `已安装自定义扩展「${validation.manifest.nameZh}」`
-        : `Installed "${validation.manifest.nameEn}"`,
-      'success'
-    );
+    pushToast(`已安装自定义扩展「${validation.manifest.nameZh}」`, 'success');
     setImportOpen(false);
     setManifestText('');
     setActiveTab('custom');
@@ -201,12 +184,7 @@ export function ExtensionCenterView() {
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
     removeCustomExtension(pendingDelete.id);
-    pushToast(
-      isZh
-        ? `已移除「${pendingDelete.nameZh}」`
-        : `Removed "${pendingDelete.nameEn}"`,
-      'info'
-    );
+    pushToast(`已移除「${pendingDelete.nameZh}」`, 'info');
     setPendingDelete(null);
   };
 
@@ -247,7 +225,7 @@ export function ExtensionCenterView() {
         {/* Category Filter Tabs */}
         <Tabs.Root value={activeTab} onValueChange={(v) => setActiveTab(v as FilterTab)}>
           <Tabs.List
-            aria-label={isZh ? '扩展分类筛选' : 'Extension categories'}
+            aria-label={'扩展分类筛选'}
             className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-1"
           >
             {tabs.map((tab) => (
@@ -278,12 +256,10 @@ export function ExtensionCenterView() {
                   <Puzzle className="size-6" />
                 </span>
                 <h2 className="text-sm font-semibold text-[var(--glass-text)]">
-                  {isZh ? '还没有自定义扩展' : 'No custom extensions yet'}
+                  {'还没有自定义扩展'}
                 </h2>
                 <p className="text-pretty mt-1.5 max-w-sm text-xs text-[var(--glass-text-secondary)]">
-                  {isZh
-                    ? '粘贴符合规范的 JSON 扩展清单即可挂载快捷入口或社区模块。'
-                    : 'Paste a valid JSON extension manifest to mount custom study tools or links.'}
+                  {'粘贴符合规范的 JSON 扩展清单即可挂载快捷入口或社区模块。'}
                 </p>
                 <GlassButton
                   variant="accent"
@@ -299,11 +275,9 @@ export function ExtensionCenterView() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {filteredExtensions.map((ext) => {
                   const isEnabled = Boolean(enabledExtensions[ext.id]);
-                  const title = isZh ? ext.nameZh : ext.nameEn;
-                  const desc = isZh ? ext.descriptionZh : ext.descriptionEn;
-                  const externalLabel = isZh
-                    ? ext.quickActionLabelZh ?? '打开链接'
-                    : ext.quickActionLabelEn ?? 'Open Link';
+                  const title = ext.nameZh;
+                  const desc = ext.descriptionZh;
+                  const externalLabel = ext.quickActionLabelZh ?? '打开链接';
 
                   return (
                     <LiquidGlassSurface
@@ -339,7 +313,7 @@ export function ExtensionCenterView() {
                         <Switch.Root
                           checked={isEnabled}
                           onCheckedChange={(checked) => handleToggle(ext, checked)}
-                          aria-label={isZh ? `切换扩展：${title}` : `Toggle ${title}`}
+                          aria-label={`切换扩展：${title}`}
                           className={cn(
                             'relative flex h-6 w-11 shrink-0 items-center rounded-full border border-[var(--glass-border-subtle)] transition-colors duration-150 ease-out',
                             isEnabled ? 'bg-[var(--scene-accent)]' : 'bg-[var(--glass-input-bg)]'
@@ -372,7 +346,7 @@ export function ExtensionCenterView() {
                         </GlassPill>
                         {ext.slots.map((slot) => (
                           <GlassPill key={slot} className="text-[10px]">
-                            {isZh ? SLOT_LABELS[slot].zh : SLOT_LABELS[slot].en}
+                            {SLOT_LABELS[slot]}
                           </GlassPill>
                         ))}
                       </div>
@@ -430,7 +404,7 @@ export function ExtensionCenterView() {
               </span>
               <div className="text-xs text-[var(--glass-text-secondary)]">
                 <p className="font-medium text-[var(--glass-text)]">
-                  {isZh ? '开发者扩展指南' : 'Extension SDK'}
+                  {'开发者扩展指南'}
                 </p>
                 <p className="text-pretty mt-0.5">{t.extensions.sdkHint}</p>
               </div>
@@ -461,9 +435,7 @@ export function ExtensionCenterView() {
                     {t.extensions.importCustom}
                   </Dialog.Title>
                   <Dialog.Description className="text-pretty mt-1 text-xs text-[var(--glass-text-secondary)]">
-                    {isZh
-                      ? '粘贴 JSON 扩展清单并实时校验，安装后可在列表中随时启停或移除。'
-                      : 'Paste a JSON manifest below. It is validated live before installing.'}
+                    {'粘贴 JSON 扩展清单并实时校验，安装后可在列表中随时启停或移除。'}
                   </Dialog.Description>
                 </div>
                 <Dialog.Close asChild>
@@ -484,14 +456,14 @@ export function ExtensionCenterView() {
                     htmlFor="custom-ext-manifest"
                     className="text-xs font-medium text-[var(--glass-text-secondary)]"
                   >
-                    {isZh ? 'JSON 清单内容' : 'Manifest JSON'}
+                    {'JSON 清单内容'}
                   </label>
                   <GlassButton
                     size="sm"
                     variant="ghost"
                     onClick={() => setManifestText(SAMPLE_EXTENSION_JSON)}
                   >
-                    {isZh ? '填入示例清单' : 'Fill Sample Manifest'}
+                    {'填入示例清单'}
                   </GlassButton>
                 </div>
 
@@ -501,7 +473,7 @@ export function ExtensionCenterView() {
                   onChange={(e) => setManifestText(e.target.value)}
                   spellCheck={false}
                   rows={11}
-                  placeholder={`{\n  "id": "my-study-tool",\n  "nameZh": "我的工具",\n  "nameEn": "My Study Tool",\n  "slots": ["sidebar"]\n}`}
+                  placeholder={`{\n  "id": "my-study-tool",\n  "nameZh": "我的工具",\n  "slots": ["sidebar"]\n}`}
                   className="w-full resize-none rounded-2xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:border-[var(--scene-accent)] focus:outline-none"
                 />
 
@@ -518,8 +490,8 @@ export function ExtensionCenterView() {
                     {validation.valid && validation.manifest ? (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-medium">
-                          {isZh ? '清单校验通过' : 'Valid manifest'}:{' '}
-                          {isZh ? validation.manifest.nameZh : validation.manifest.nameEn}
+                          {'清单校验通过'}:{' '}
+                          {validation.manifest.nameZh}
                         </span>
                         <span className="font-mono text-[11px] opacity-80">
                           {validation.manifest.id} · v{validation.manifest.version}
@@ -541,7 +513,7 @@ export function ExtensionCenterView() {
                   disabled={!validation?.valid}
                   onClick={handleInstall}
                 >
-                  {isZh ? '安装扩展' : 'Install Extension'}
+                  {'安装扩展'}
                 </GlassButton>
               </div>
             </LiquidGlassSurface>
@@ -563,13 +535,11 @@ export function ExtensionCenterView() {
           >
             <LiquidGlassSurface variant="elevated" className="anim-glass-enter rounded-3xl p-6">
               <AlertDialog.Title className="text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '移除自定义扩展？' : 'Remove custom extension?'}
+                移除自定义扩展？
               </AlertDialog.Title>
               <AlertDialog.Description className="text-pretty mt-2 text-xs leading-relaxed text-[var(--glass-text-secondary)]">
                 {pendingDelete
-                  ? isZh
-                    ? `确认从扩展中心移除「${pendingDelete.nameZh}」？后续仍可通过 JSON 清单重新导入。`
-                    : `Remove "${pendingDelete.nameEn}" from your Extension Center? You can re-import its JSON manifest anytime.`
+                  ? `确认从扩展中心移除「${pendingDelete.nameZh}」？后续仍可通过 JSON 清单重新导入。`
                   : ''}
               </AlertDialog.Description>
               <div className="mt-5 flex items-center justify-end gap-2">

@@ -15,18 +15,17 @@ export interface FocusIconOption {
   key: FocusIconKey;
   Icon: LucideIcon;
   labelZh: string;
-  labelEn: string;
 }
 
 export const FOCUS_ICON_OPTIONS: FocusIconOption[] = [
-  { key: 'brain', Icon: Brain, labelZh: '深度思考', labelEn: 'Brain' },
-  { key: 'sparkles', Icon: Sparkles, labelZh: '星光', labelEn: 'Sparkles' },
-  { key: 'book', Icon: BookOpen, labelZh: '阅读', labelEn: 'Reading' },
-  { key: 'coffee', Icon: Coffee, labelZh: '休息', labelEn: 'Coffee' },
-  { key: 'moon', Icon: Moon, labelZh: '夜读', labelEn: 'Moon' },
-  { key: 'flame', Icon: Flame, labelZh: '冲刺', labelEn: 'Flame' },
-  { key: 'headphones', Icon: Headphones, labelZh: '沉浸音频', labelEn: 'Headphones' },
-  { key: 'compass', Icon: Compass, labelZh: '探索', labelEn: 'Compass' },
+  { key: 'brain', Icon: Brain, labelZh: '深度思考' },
+  { key: 'sparkles', Icon: Sparkles, labelZh: '星光' },
+  { key: 'book', Icon: BookOpen, labelZh: '阅读' },
+  { key: 'coffee', Icon: Coffee, labelZh: '休息' },
+  { key: 'moon', Icon: Moon, labelZh: '夜读' },
+  { key: 'flame', Icon: Flame, labelZh: '冲刺' },
+  { key: 'headphones', Icon: Headphones, labelZh: '沉浸音频' },
+  { key: 'compass', Icon: Compass, labelZh: '探索' },
 ];
 
 export const FOCUS_ICON_MAP: Record<FocusIconKey, LucideIcon> = {
@@ -40,16 +39,15 @@ export const FOCUS_ICON_MAP: Record<FocusIconKey, LucideIcon> = {
   compass: Compass,
 };
 
-/** Calm, muted nature-inspired swatches — intentionally no neon or purple hues. */
-export const FOCUS_COLOR_SWATCHES: Array<{ hex: string; labelZh: string; labelEn: string }> = [
-  { hex: '#5b8def', labelZh: '雾蓝', labelEn: 'Mist Blue' },
-  { hex: '#4f7da8', labelZh: '湖钢蓝', labelEn: 'Slate Blue' },
-  { hex: '#5fa378', labelZh: '竹青', labelEn: 'Bamboo Jade' },
-  { hex: '#6b9080', labelZh: '苔绿', labelEn: 'Sage Green' },
-  { hex: '#d9913b', labelZh: '琥珀金', labelEn: 'Amber Gold' },
-  { hex: '#de8352', labelZh: '落日陶', labelEn: 'Sunset Clay' },
-  { hex: '#c97e91', labelZh: '樱灰粉', labelEn: 'Sakura Rose' },
-  { hex: '#7d8597', labelZh: '岩灰', labelEn: 'Stone Gray' },
+export const FOCUS_COLOR_SWATCHES: Array<{ hex: string; labelZh: string }> = [
+  { hex: '#6b94e8', labelZh: '雾蓝' },
+  { hex: '#4f7da8', labelZh: '湖钢蓝' },
+  { hex: '#63a87d', labelZh: '竹青' },
+  { hex: '#6b9080', labelZh: '苔绿' },
+  { hex: '#d9913b', labelZh: '琥珀金' },
+  { hex: '#e08959', labelZh: '落日陶' },
+  { hex: '#cc8296', labelZh: '樱灰粉' },
+  { hex: '#7d8597', labelZh: '岩灰' },
 ];
 
 export function FocusModeIcon({

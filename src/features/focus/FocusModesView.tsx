@@ -34,9 +34,7 @@ type ModeDraft = Omit<FocusModeProfile, 'id' | 'isBuiltIn'>;
 function toDraft(mode: FocusModeProfile): ModeDraft {
   return {
     nameZh: mode.nameZh,
-    nameEn: mode.nameEn,
     descriptionZh: mode.descriptionZh,
-    descriptionEn: mode.descriptionEn,
     icon: mode.icon,
     color: mode.color,
     focusMinutes: mode.focusMinutes,
@@ -61,18 +59,17 @@ function clampNumber(value: number, min: number, max: number): number {
 const SOUND_PRESET_OPTIONS: Array<{
   id: SoundChannelId | null;
   labelZh: string;
-  labelEn: string;
   Icon: typeof CloudRain;
 }> = [
-  { id: null, labelZh: '不自动开启', labelEn: 'None', Icon: VolumeX },
-  { id: 'rain', labelZh: '窗外细雨', labelEn: 'Rain', Icon: CloudRain },
-  { id: 'wind', labelZh: '山谷松风', labelEn: 'Wind', Icon: Wind },
-  { id: 'fireplace', labelZh: '壁炉柴火', labelEn: 'Fireplace', Icon: Flame },
-  { id: 'cafe', labelZh: '书咖环境', labelEn: 'Cafe', Icon: Coffee },
+  { id: null, labelZh: '不自动开启', Icon: VolumeX },
+  { id: 'rain', labelZh: '窗外细雨', Icon: CloudRain },
+  { id: 'wind', labelZh: '山谷松风', Icon: Wind },
+  { id: 'fireplace', labelZh: '壁炉柴火', Icon: Flame },
+  { id: 'cafe', labelZh: '书咖环境', Icon: Coffee },
 ];
 
 export function FocusModesView() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const focusModes = useWorkspaceStore((s) => s.focusModes);
   const timer = useWorkspaceStore((s) => s.timer);
   const connectors = useWorkspaceStore((s) => s.connectors);
@@ -116,9 +113,7 @@ export function FocusModesView() {
     const nextIndex = focusModes.filter((m) => !m.isBuiltIn).length + 1;
     const newId = addFocusMode({
       nameZh: `自定义模式 ${nextIndex}`,
-      nameEn: `Custom Mode ${nextIndex}`,
       descriptionZh: '根据个人学习节奏微调番茄时长与打扰控制。',
-      descriptionEn: 'Tailor durations, app whitelist, and hydration alerts to your study flow.',
       icon: 'compass',
       color: '#4f7da8',
       focusMinutes: 35,
@@ -134,17 +129,15 @@ export function FocusModesView() {
       autoSoundPreset: null,
     });
     setSelectedId(newId);
-    pushToast(isZh ? '已创建自定义专注模式' : 'Custom focus mode created', 'success');
+    pushToast('已创建自定义专注模式', 'success');
   };
 
   const handleSave = (activateAfter = false) => {
     if (!selectedMode) return;
     const cleanZh = draft.nameZh.trim() || selectedMode.nameZh;
-    const cleanEn = draft.nameEn.trim() || selectedMode.nameEn;
     updateFocusMode(selectedMode.id, {
       ...draft,
       nameZh: cleanZh,
-      nameEn: cleanEn,
       focusMinutes: clampNumber(draft.focusMinutes, 5, 120),
       shortBreakMinutes: clampNumber(draft.shortBreakMinutes, 1, 30),
       longBreakMinutes: clampNumber(draft.longBreakMinutes, 5, 60),
@@ -154,27 +147,18 @@ export function FocusModesView() {
 
     if (activateAfter) {
       setActiveFocusMode(selectedMode.id);
-      pushToast(
-        isZh ? `已保存并切换至「${cleanZh}」` : `Saved and activated "${cleanEn}"`,
-        'success'
-      );
+      pushToast(`已保存并切换至「${cleanZh}」`, 'success');
     } else {
-      pushToast(
-        isZh ? `已保存「${cleanZh}」设置` : `Saved "${cleanEn}" profile`,
-        'success'
-      );
+      pushToast(`已保存「${cleanZh}」设置`, 'success');
     }
   };
 
   const handleDeleteConfirmed = () => {
     if (!selectedMode || selectedMode.isBuiltIn) return;
-    const deletedName = isZh ? selectedMode.nameZh : selectedMode.nameEn;
+    const deletedName = selectedMode.nameZh;
     deleteFocusMode(selectedMode.id);
     setDeleteDialogOpen(false);
-    pushToast(
-      isZh ? `已删除「${deletedName}」` : `Deleted "${deletedName}"`,
-      'info'
-    );
+    pushToast(`已删除「${deletedName}」`, 'info');
   };
 
   const toggleAllowedApp = (connectorId: string) => {
@@ -202,17 +186,17 @@ export function FocusModesView() {
     {
       value: 'full',
       label: t.focus.hydrationFull,
-      hint: isZh ? '水杯微动效 + 轻柔水滴音效' : 'Cup motion + soft droplet chime',
+      hint: '水杯微动效 + 轻柔水滴音效',
     },
     {
       value: 'visual-only',
       label: t.focus.hydrationVisual,
-      hint: isZh ? '保留水波与提示胶囊，不播放提示音' : 'Quiet ripple & capsule only',
+      hint: '保留水波与提示胶囊，不播放提示音',
     },
     {
       value: 'paused',
       label: t.focus.hydrationPaused,
-      hint: isZh ? '专注期间暂停饮水与护眼打断' : 'Paused while focusing',
+      hint: '专注期间暂停饮水与护眼打断',
     },
   ];
 
@@ -247,8 +231,8 @@ export function FocusModesView() {
           {focusModes.map((mode) => {
             const isSelected = mode.id === selectedMode.id;
             const isActive = mode.id === timer.activeFocusModeId;
-            const name = isZh ? mode.nameZh : mode.nameEn;
-            const desc = isZh ? mode.descriptionZh : mode.descriptionEn;
+            const name = mode.nameZh;
+            const desc = mode.descriptionZh;
 
             return (
               <button
@@ -329,16 +313,12 @@ export function FocusModesView() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-semibold text-[var(--glass-text)]">
-                      {isZh ? draft.nameZh || selectedMode.nameZh : draft.nameEn || selectedMode.nameEn}
+                      {draft.nameZh || selectedMode.nameZh}
                     </h2>
                     <GlassPill className="px-2 py-0.5 text-[10px]">
                       {selectedMode.isBuiltIn
-                        ? isZh
-                          ? '预设模式'
-                          : 'Built-in'
-                        : isZh
-                          ? '自定义'
-                          : 'Custom'}
+                        ? '预设模式'
+                        : '自定义'}
                     </GlassPill>
                   </div>
                   <p className="text-xs text-[var(--glass-text-muted)]">
@@ -372,10 +352,10 @@ export function FocusModesView() {
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-4">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                  {isZh ? '中文名称' : 'Name (Chinese)'}
+                  模式名称
                 </span>
                 <input
                   type="text"
@@ -385,33 +365,17 @@ export function FocusModesView() {
                 />
               </label>
 
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                  {isZh ? '英文名称' : 'Name (English)'}
-                </span>
-                <input
-                  type="text"
-                  value={draft.nameEn}
-                  onChange={(e) => setDraft((p) => ({ ...p, nameEn: e.target.value }))}
-                  className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2 text-sm text-[var(--glass-text)] outline-none transition-colors duration-150 focus:border-[var(--scene-accent)]"
-                />
-              </label>
+
             </div>
 
             <label className="mt-4 block space-y-1.5">
               <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                {isZh ? '模式简介' : 'Description'}
+                模式简介
               </span>
               <input
                 type="text"
-                value={isZh ? draft.descriptionZh : draft.descriptionEn}
-                onChange={(e) =>
-                  setDraft((p) =>
-                    isZh
-                      ? { ...p, descriptionZh: e.target.value }
-                      : { ...p, descriptionEn: e.target.value }
-                  )
-                }
+                value={draft.descriptionZh}
+                onChange={(e) => setDraft((p) => ({ ...p, descriptionZh: e.target.value }))}
                 className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2 text-sm text-[var(--glass-text)] outline-none transition-colors duration-150 focus:border-[var(--scene-accent)]"
               />
             </label>
@@ -420,16 +384,16 @@ export function FocusModesView() {
             <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="space-y-2">
                 <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                  {isZh ? '图标' : 'Icon'}
+                  图标
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {FOCUS_ICON_OPTIONS.map(({ key, Icon, labelZh, labelEn }) => {
+                  {FOCUS_ICON_OPTIONS.map(({ key, Icon, labelZh }) => {
                     const active = draft.icon === key;
                     return (
                       <button
                         key={key}
                         type="button"
-                        aria-label={isZh ? labelZh : labelEn}
+                        aria-label={labelZh}
                         aria-pressed={active}
                         onClick={() =>
                           setDraft((p) => ({ ...p, icon: key as FocusIconKey }))
@@ -451,7 +415,7 @@ export function FocusModesView() {
 
               <div className="space-y-2">
                 <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                  {isZh ? '主题色标' : 'Accent Color'}
+                  {'主题色标'}
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   {FOCUS_COLOR_SWATCHES.map((swatch) => {
@@ -461,7 +425,7 @@ export function FocusModesView() {
                       <button
                         key={swatch.hex}
                         type="button"
-                        aria-label={isZh ? swatch.labelZh : swatch.labelEn}
+                        aria-label={swatch.labelZh}
                         aria-pressed={active}
                         onClick={() => setDraft((p) => ({ ...p, color: swatch.hex }))}
                         className={cn(
@@ -492,7 +456,7 @@ export function FocusModesView() {
                 min={5}
                 max={120}
                 step={5}
-                unit={isZh ? '分钟' : 'm'}
+                unit={'分钟'}
                 accentColor={activeAccent}
                 onChange={(val) => setDraft((p) => ({ ...p, focusMinutes: val }))}
               />
@@ -502,7 +466,7 @@ export function FocusModesView() {
                 min={1}
                 max={30}
                 step={1}
-                unit={isZh ? '分钟' : 'm'}
+                unit={'分钟'}
                 accentColor={activeAccent}
                 onChange={(val) => setDraft((p) => ({ ...p, shortBreakMinutes: val }))}
               />
@@ -512,7 +476,7 @@ export function FocusModesView() {
                 min={5}
                 max={60}
                 step={5}
-                unit={isZh ? '分钟' : 'm'}
+                unit={'分钟'}
                 accentColor={activeAccent}
                 onChange={(val) => setDraft((p) => ({ ...p, longBreakMinutes: val }))}
               />
@@ -522,7 +486,7 @@ export function FocusModesView() {
                 min={2}
                 max={8}
                 step={1}
-                unit={isZh ? '轮' : 'x'}
+                unit={'轮'}
                 accentColor={activeAccent}
                 onChange={(val) =>
                   setDraft((p) => ({ ...p, roundsBeforeLongBreak: val }))
@@ -601,12 +565,8 @@ export function FocusModesView() {
                         </div>
                         <div className="truncate text-[10px] text-[var(--glass-text-muted)]">
                           {connector.kind === 'url'
-                            ? isZh
-                              ? '网页入口'
-                              : 'Website'
-                            : isZh
-                              ? '本地应用'
-                              : 'Local App'}
+                            ? '网页入口'
+                            : '本地应用'}
                         </div>
                       </div>
                     </label>
@@ -728,7 +688,7 @@ export function FocusModesView() {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {SOUND_PRESET_OPTIONS.map(({ id, labelZh, labelEn, Icon }) => {
+                {SOUND_PRESET_OPTIONS.map(({ id, labelZh, Icon }) => {
                   const active = draft.autoSoundPreset === id;
                   return (
                     <button
@@ -749,7 +709,7 @@ export function FocusModesView() {
                         style={active ? { color: activeAccent } : undefined}
                         aria-hidden="true"
                       />
-                      <span>{isZh ? labelZh : labelEn}</span>
+                      <span>{labelZh}</span>
                     </button>
                   );
                 })}
@@ -791,12 +751,10 @@ export function FocusModesView() {
               className="anim-glass-enter rounded-[26px] p-6"
             >
               <AlertDialog.Title className="text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '删除自定义专注模式？' : 'Delete custom focus mode?'}
+                删除自定义专注模式？
               </AlertDialog.Title>
               <AlertDialog.Description className="mt-2 text-pretty text-sm text-[var(--glass-text-secondary)]">
-                {isZh
-                  ? `将移除「${selectedMode.nameZh}」。若它正在使用中，系统将自动切回「常规学习」。`
-                  : `This removes "${selectedMode.nameEn}". If active, Focus will switch back to "Standard Study".`}
+                {`将移除「${selectedMode.nameZh}」。若它正在使用中，系统将自动切回「常规学习」。`}
               </AlertDialog.Description>
               <div className="mt-5 flex justify-end gap-2.5">
                 <AlertDialog.Cancel asChild>

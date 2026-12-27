@@ -114,12 +114,12 @@ function buildCalendarCells(monthStart: Date): Array<{ date: Date; key: string; 
   return cells;
 }
 
-function formatDateLabel(dateKey: string, todayKey: string, isZh: boolean): string {
-  if (dateKey === todayKey) return isZh ? '今天' : 'Today';
+function formatDateLabel(dateKey: string, todayKey: string): string {
+  if (dateKey === todayKey) return '今天';
   const [y, m, d] = dateKey.split('-').map(Number);
   if (!y || !m || !d) return dateKey;
   const todayYear = Number(todayKey.slice(0, 4));
-  if (y === todayYear) return isZh ? `${m}月${d}日` : `${m}/${d}`;
+  if (y === todayYear) return `${m}月${d}日`;
   return dateKey;
 }
 
@@ -188,7 +188,7 @@ interface TaskEditDraft {
 }
 
 export function CalendarRemindersView() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const tasks = useWorkspaceStore((s) => s.tasks);
   const reminderLists = useWorkspaceStore((s) => s.reminderLists);
   const activeTaskId = useWorkspaceStore((s) => s.timer.activeTaskId);
@@ -316,15 +316,15 @@ export function CalendarRemindersView() {
   const monthHeaderLabel = useMemo(() => {
     const y = calendarMonth.getFullYear();
     const m = calendarMonth.getMonth() + 1;
-    if (isZh) return `${y}年 ${m}月`;
+    return `${y}年 ${m}月`;
     return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(
       calendarMonth
     );
-  }, [calendarMonth, isZh]);
+  }, [calendarMonth]);
 
   const weekdayLabels = useMemo(
-    () => (isZh ? ['日', '一', '二', '三', '四', '五', '六'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']),
-    [isZh]
+    () => (['日', '一', '二', '三', '四', '五', '六']),
+    []
   );
 
   const activeHeader = useMemo(() => {
@@ -332,7 +332,7 @@ export function CalendarRemindersView() {
       const found = listById.get(selection.id);
       if (found) {
         return {
-          title: isZh ? found.nameZh : found.nameEn,
+          title: found.nameZh,
           color: found.color,
           icon: renderListIcon(found.icon, 'size-4 text-white'),
         };
@@ -353,7 +353,7 @@ export function CalendarRemindersView() {
       color: meta.color,
       icon: <Icon className="size-4 text-white" />,
     };
-  }, [selection, listById, isZh, t]);
+  }, [selection, listById, t]);
 
   function handleQuickAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -377,7 +377,7 @@ export function CalendarRemindersView() {
       estimatedPomodoros: 1,
     });
     setQuickTitle('');
-    pushToast(isZh ? '已添加待办提醒' : 'Reminder added', 'success');
+    pushToast('已添加待办提醒', 'success');
   }
 
   function handleCreateList(e: React.FormEvent) {
@@ -386,7 +386,6 @@ export function CalendarRemindersView() {
     if (!trimmed) return;
     const id = addReminderList({
       nameZh: trimmed,
-      nameEn: trimmed,
       color: newListColor,
       icon: 'folder',
     });
@@ -394,7 +393,7 @@ export function CalendarRemindersView() {
     setCreatingList(false);
     setSelection({ kind: 'list', id });
     setSelectedDate(null);
-    pushToast(isZh ? `已创建清单「${trimmed}」` : `Created list "${trimmed}"`, 'success');
+    pushToast(`已创建清单「${trimmed}」`, 'success');
   }
 
   function startEditing(task: ReminderTask) {
@@ -430,18 +429,18 @@ export function CalendarRemindersView() {
     });
     setEditingTaskId(null);
     setEditDraft(null);
-    pushToast(isZh ? '已更新任务详情' : 'Reminder updated', 'success');
+    pushToast('已更新任务详情', 'success');
   }
 
   function handleBindTask(task: ReminderTask) {
     if (activeTaskId === task.id) {
       bindTaskToTimer(null);
-      pushToast(isZh ? '已取消当前专注绑定' : 'Unbound focus task', 'info');
+      pushToast('已取消当前专注绑定', 'info');
       return;
     }
     bindTaskToTimer(task.id);
     pushToast(
-      isZh ? `已设为当前专注：${task.title}` : `Now focusing on: ${task.title}`,
+      `已设为当前专注：${task.title}`,
       'success'
     );
   }
@@ -587,7 +586,7 @@ export function CalendarRemindersView() {
               {reminderLists.map((list) => {
                 const isActive = selection.kind === 'list' && selection.id === list.id;
                 const count = listCounts.get(list.id) ?? 0;
-                const label = isZh ? list.nameZh : list.nameEn;
+                const label = list.nameZh;
                 return (
                   <div
                     key={list.id}
@@ -622,7 +621,7 @@ export function CalendarRemindersView() {
                         type="button"
                         onClick={() => setPendingDeleteList(list)}
                         aria-label={
-                          isZh ? `删除清单 ${label}` : `Delete list ${label}`
+                          `删除清单 ${label}`
                         }
                         className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-rose-500/20 hover:text-rose-200 focus-visible:opacity-100 group-hover:opacity-100"
                       >
@@ -643,8 +642,8 @@ export function CalendarRemindersView() {
                   type="text"
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
-                  placeholder={isZh ? '输入清单名称…' : 'List name…'}
-                  aria-label={isZh ? '新清单名称' : 'New list name'}
+                  placeholder={'输入清单名称…'}
+                  aria-label={'新清单名称'}
                   autoFocus
                   className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-black/15 px-2.5 py-1.5 text-xs text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:border-[var(--scene-accent)] focus:outline-none"
                 />
@@ -654,7 +653,7 @@ export function CalendarRemindersView() {
                       key={hex}
                       type="button"
                       onClick={() => setNewListColor(hex)}
-                      aria-label={isZh ? `选择颜色 ${hex}` : `Select color ${hex}`}
+                      aria-label={`选择颜色 ${hex}`}
                       aria-pressed={newListColor === hex}
                       className={cn(
                         'size-5 rounded-full border transition-transform duration-150',
@@ -709,9 +708,7 @@ export function CalendarRemindersView() {
             <div className="min-w-0">
               <h1 className="truncate text-balance text-lg font-semibold tracking-tight text-[var(--glass-text)]">
                 {selectedDate
-                  ? isZh
-                    ? `${formatDateLabel(selectedDate, todayKey, true)} 的日程`
-                    : `Tasks for ${formatDateLabel(selectedDate, todayKey, false)}`
+                  ? `${formatDateLabel(selectedDate, todayKey)} 的日程`
                   : activeHeader.title}
               </h1>
               <p className="text-xs text-[var(--glass-text-muted)]">
@@ -719,7 +716,7 @@ export function CalendarRemindersView() {
                   ? `${activeHeader.title} · `
                   : ''}
                 <span className="font-numeric tabular-nums">{visibleTasks.length}</span>{' '}
-                {isZh ? '项提醒' : visibleTasks.length === 1 ? 'reminder' : 'reminders'}
+                {'项提醒'}
               </p>
             </div>
           </div>
@@ -785,9 +782,7 @@ export function CalendarRemindersView() {
               >
                 {selectedDate
                   ? t.calendar.clearDate
-                  : isZh
-                    ? '立即添加任务'
-                    : 'Add your first task'}
+                  : '立即添加任务'}
               </GlassButton>
             </div>
           ) : (
@@ -817,12 +812,8 @@ export function CalendarRemindersView() {
                       onClick={() => toggleTaskComplete(task.id)}
                       aria-label={
                         task.completed
-                          ? isZh
-                            ? `标记「${task.title}」为未完成`
-                            : `Mark "${task.title}" incomplete`
-                          : isZh
-                            ? `标记「${task.title}」为已完成`
-                            : `Mark "${task.title}" complete`
+                          ? `标记「${task.title}」为未完成`
+                          : `标记「${task.title}」为已完成`
                       }
                       aria-pressed={task.completed}
                       className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-[transform,background-color,border-color] duration-150 ease-out active:scale-90"
@@ -881,7 +872,7 @@ export function CalendarRemindersView() {
                             )}
                           >
                             <Clock className="size-3" />
-                            {task.dueDate ? formatDateLabel(task.dueDate, todayKey, isZh) : ''}
+                            {task.dueDate ? formatDateLabel(task.dueDate, todayKey) : ''}
                             {task.dueTime ? ` ${task.dueTime}` : ''}
                           </span>
                         )}
@@ -897,7 +888,7 @@ export function CalendarRemindersView() {
                               className="size-2 rounded-full"
                               style={{ backgroundColor: list.color }}
                             />
-                            {isZh ? list.nameZh : list.nameEn}
+                            {list.nameZh}
                           </span>
                         )}
                       </div>
@@ -928,12 +919,8 @@ export function CalendarRemindersView() {
                         onClick={() => toggleTaskFlag(task.id)}
                         aria-label={
                           task.flagged
-                            ? isZh
-                              ? '取消旗标'
-                              : 'Remove flag'
-                            : isZh
-                              ? '添加旗标'
-                              : 'Flag task'
+                            ? '取消旗标'
+                            : '添加旗标'
                         }
                         aria-pressed={task.flagged}
                         className={cn(
@@ -949,7 +936,7 @@ export function CalendarRemindersView() {
                       <button
                         type="button"
                         onClick={() => startEditing(task)}
-                        aria-label={isZh ? '编辑任务' : 'Edit task'}
+                        aria-label={'编辑任务'}
                         aria-expanded={isEditing}
                         className={cn(
                           'flex size-7 items-center justify-center rounded-xl transition-colors duration-150',
@@ -964,7 +951,7 @@ export function CalendarRemindersView() {
                       <button
                         type="button"
                         onClick={() => setPendingDeleteTask(task)}
-                        aria-label={isZh ? `删除任务 ${task.title}` : `Delete task ${task.title}`}
+                        aria-label={`删除任务 ${task.title}`}
                         className="flex size-7 items-center justify-center rounded-xl text-[var(--glass-text-muted)] transition-colors duration-150 hover:bg-rose-500/20 hover:text-rose-200"
                       >
                         <Trash2 className="size-3.5" />
@@ -999,7 +986,7 @@ export function CalendarRemindersView() {
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <label className="space-y-1 sm:col-span-2">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '标题' : 'Title'}
+                            {'标题'}
                           </span>
                           <input
                             type="text"
@@ -1013,7 +1000,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1 sm:col-span-2">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '备注' : 'Notes'}
+                            {'备注'}
                           </span>
                           <textarea
                             rows={2}
@@ -1027,7 +1014,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '日期' : 'Date'}
+                            {'日期'}
                           </span>
                           <input
                             type="date"
@@ -1041,7 +1028,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '时间' : 'Time'}
+                            {'时间'}
                           </span>
                           <input
                             type="time"
@@ -1055,7 +1042,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '优先级' : 'Priority'}
+                            {'优先级'}
                           </span>
                           <select
                             value={editDraft.priority}
@@ -1076,7 +1063,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '预计番茄数' : 'Est. Pomodoros'}
+                            {'预计番茄数'}
                           </span>
                           <input
                             type="number"
@@ -1095,7 +1082,7 @@ export function CalendarRemindersView() {
 
                         <label className="space-y-1 sm:col-span-2">
                           <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                            {isZh ? '所属清单' : 'List'}
+                            {'所属清单'}
                           </span>
                           <select
                             value={editDraft.listId}
@@ -1106,7 +1093,7 @@ export function CalendarRemindersView() {
                           >
                             {reminderLists.map((item) => (
                               <option key={item.id} value={item.id}>
-                                {isZh ? item.nameZh : item.nameEn}
+                                {item.nameZh}
                               </option>
                             ))}
                           </select>
@@ -1160,7 +1147,7 @@ export function CalendarRemindersView() {
               <button
                 type="button"
                 onClick={() => handleShiftMonth(-1)}
-                aria-label={isZh ? '上一月' : 'Previous month'}
+                aria-label={'上一月'}
                 className="flex size-7 items-center justify-center rounded-xl text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]"
               >
                 <ChevronLeft className="size-4" />
@@ -1168,7 +1155,7 @@ export function CalendarRemindersView() {
               <button
                 type="button"
                 onClick={() => handleShiftMonth(1)}
-                aria-label={isZh ? '下一月' : 'Next month'}
+                aria-label={'下一月'}
                 className="flex size-7 items-center justify-center rounded-xl text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]"
               >
                 <ChevronRight className="size-4" />
@@ -1240,7 +1227,7 @@ export function CalendarRemindersView() {
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--glass-divider)] pt-3">
             <span className="text-[11px] text-[var(--glass-text-muted)]">
               {selectedDate
-                ? formatDateLabel(selectedDate, todayKey, isZh)
+                ? formatDateLabel(selectedDate, todayKey)
                 : t.calendar.selectDateHint}
             </span>
             {selectedDate && (
@@ -1299,16 +1286,10 @@ export function CalendarRemindersView() {
               </p>
               <p className="mt-1 text-pretty text-[11px] text-[var(--glass-text-muted)]">
                 {todayStats.total === 0
-                  ? isZh
-                    ? '今日暂无截止任务'
-                    : 'No tasks due today'
+                  ? '今日暂无截止任务'
                   : todayStats.done === todayStats.total
-                    ? isZh
-                      ? '今日目标已全部完成'
-                      : 'All tasks completed today'
-                    : isZh
-                      ? `还有 ${todayStats.total - todayStats.done} 项待完成`
-                      : `${todayStats.total - todayStats.done} remaining today`}
+                    ? '今日目标已全部完成'
+                    : `还有 ${todayStats.total - todayStats.done} 项待完成`}
               </p>
             </div>
           </div>
@@ -1321,12 +1302,10 @@ export function CalendarRemindersView() {
         onOpenChange={(open) => {
           if (!open) setPendingDeleteTask(null);
         }}
-        title={isZh ? '确认删除这条提醒？' : 'Delete this reminder?'}
+        title={'确认删除这条提醒？'}
         description={
           pendingDeleteTask
-            ? isZh
-              ? `「${pendingDeleteTask.title}」将被永久移除。`
-              : `"${pendingDeleteTask.title}" will be permanently removed.`
+            ? `「${pendingDeleteTask.title}」将被永久移除。`
             : ''
         }
         confirmLabel={t.common.delete}
@@ -1334,7 +1313,7 @@ export function CalendarRemindersView() {
         onConfirm={() => {
           if (pendingDeleteTask) {
             deleteTask(pendingDeleteTask.id);
-            pushToast(isZh ? '已删除提醒' : 'Reminder deleted', 'info');
+            pushToast('已删除提醒', 'info');
             setPendingDeleteTask(null);
           }
         }}
@@ -1346,15 +1325,13 @@ export function CalendarRemindersView() {
         onOpenChange={(open) => {
           if (!open) setPendingDeleteList(null);
         }}
-        title={isZh ? '确认删除该清单？' : 'Delete this list?'}
+        title={'确认删除该清单？'}
         description={
           pendingDeleteList
             ? (() => {
                 const count = tasks.filter((item) => item.listId === pendingDeleteList.id).length;
-                const name = isZh ? pendingDeleteList.nameZh : pendingDeleteList.nameEn;
-                return isZh
-                  ? `删除清单「${name}」将同时移除其中的 ${count} 项任务。`
-                  : `Deleting "${name}" will also remove ${count} task${count === 1 ? '' : 's'} inside it.`;
+                const name = pendingDeleteList.nameZh;
+                return `删除清单「${name}」将同时移除其中的 ${count} 项任务。`;
               })()
             : ''
         }
@@ -1367,7 +1344,7 @@ export function CalendarRemindersView() {
             if (selection.kind === 'list' && selection.id === deletedId) {
               setSelection({ kind: 'smart', id: 'today' });
             }
-            pushToast(isZh ? '已删除清单' : 'List deleted', 'info');
+            pushToast('已删除清单', 'info');
             setPendingDeleteList(null);
           }
         }}

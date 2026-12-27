@@ -8,7 +8,7 @@ import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { FocusModeIcon } from './focusMeta';
 
 export function FocusGuardModal() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const pendingGuardConnector = useWorkspaceStore((s) => s.pendingGuardConnector);
   const setPendingGuardConnector = useWorkspaceStore((s) => s.setPendingGuardConnector);
   const focusModes = useWorkspaceStore((s) => s.focusModes);
@@ -17,7 +17,7 @@ export function FocusGuardModal() {
 
   const activeMode =
     focusModes.find((m) => m.id === timer.activeFocusModeId) ?? focusModes[0];
-  const modeName = activeMode ? (isZh ? activeMode.nameZh : activeMode.nameEn) : '';
+  const modeName = activeMode?.nameZh ?? '';
   const accentColor = activeMode?.color || 'var(--scene-accent)';
   const displaySeconds =
     timer.mode === 'stopwatch' ? timer.elapsedSeconds : timer.remainingSeconds;
@@ -30,28 +30,18 @@ export function FocusGuardModal() {
     try {
       if (connector.kind === 'url') {
         await desktopBridge.openExternalUrl(connector.target);
-        pushToast(
-          isZh ? `已临时打开「${connector.name}」` : `Temporarily opened "${connector.name}"`,
-          'info'
-        );
+        pushToast(`已临时打开「${connector.name}」`, 'info');
       } else {
         const res = await desktopBridge.launchLocalApp(connector.target);
         pushToast(
           res.simulated
-            ? isZh
-              ? `网页预览：桌面端将启动「${connector.name}」`
-              : `Web preview: desktop app would launch "${connector.name}"`
-            : isZh
-              ? `已临时启动「${connector.name}」`
-              : `Temporarily launched "${connector.name}"`,
+            ? `网页预览：桌面端将启动「${connector.name}」`
+            : `已临时启动「${connector.name}」`,
           'info'
         );
       }
     } catch {
-      pushToast(
-        isZh ? `无法打开「${connector.name}」，请检查地址或路径` : `Unable to open "${connector.name}"`,
-        'warning'
-      );
+      pushToast(`无法打开「${connector.name}」，请检查地址或路径`, 'warning');
     }
   };
 
@@ -69,7 +59,7 @@ export function FocusGuardModal() {
       }}
     >
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-modal bg-black/45 backdrop-blur-sm data-[state=open]:animate-[glass-enter_180ms_ease-out]" />
+        <AlertDialog.Overlay className="fixed inset-0 z-modal bg-black/48 backdrop-blur-sm" />
         <AlertDialog.Content className="fixed left-1/2 top-1/2 z-modal w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 outline-none">
           <LiquidGlassSurface
             variant="elevated"
@@ -79,16 +69,13 @@ export function FocusGuardModal() {
             <div className="flex items-start gap-4">
               <div
                 className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--glass-border-subtle)]"
-                style={{
-                  backgroundColor: `${accentColor}26`,
-                  color: accentColor,
-                }}
+                style={{ backgroundColor: `${accentColor}26`, color: accentColor }}
               >
                 <ShieldCheck className="size-6" aria-hidden="true" />
               </div>
 
               <div className="min-w-0 flex-1">
-                <AlertDialog.Title className="text-balance text-lg font-semibold tracking-tight text-[var(--glass-text)]">
+                <AlertDialog.Title className="text-balance text-lg font-semibold tracking-tight text-white">
                   {t.focus.guardTitle}
                 </AlertDialog.Title>
 
@@ -104,14 +91,12 @@ export function FocusGuardModal() {
                     </span>
                   )}
 
-                  <span className="font-numeric inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--glass-text)]">
+                  <span className="font-numeric inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-2.5 py-0.5 text-xs font-medium text-white">
                     <Clock className="size-3.5 text-[var(--glass-text-muted)]" aria-hidden="true" />
                     <span>
                       {timer.mode === 'stopwatch'
                         ? formatDurationMMSS(displaySeconds)
-                        : isZh
-                          ? `剩余 ${formatDurationMMSS(displaySeconds)}`
-                          : `${formatDurationMMSS(displaySeconds)} left`}
+                        : `剩余 ${formatDurationMMSS(displaySeconds)}`}
                     </span>
                   </span>
                 </div>

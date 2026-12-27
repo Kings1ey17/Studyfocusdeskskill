@@ -14,6 +14,7 @@ import {
   FolderOpen,
   FolderPlus,
   Home,
+  LayoutGrid,
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
@@ -80,12 +81,12 @@ const EMPTY_CONNECTOR_FORM: ConnectorFormState = {
   kind: 'url',
   target: 'https://',
   iconKey: 'globe',
-  accentColor: '#5b8def',
+  accentColor: '#6b94e8',
   category: 'custom',
 };
 
 export function WorkbenchSidebar() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
 
   const activeRoute = useWorkspaceStore((s) => s.activeRoute);
   const sidebarCollapsed = useWorkspaceStore((s) => s.sidebarCollapsed);
@@ -93,12 +94,12 @@ export function WorkbenchSidebar() {
   const studyFolders = useWorkspaceStore((s) => s.studyFolders);
   const enabledExtensions = useWorkspaceStore((s) => s.enabledExtensions);
   const customExtensions = useWorkspaceStore((s) => s.customExtensions);
-  // Subscribe to focusModes + timer so lock badges update immediately when mode changes
   const activeFocusModeId = useWorkspaceStore((s) => s.timer.activeFocusModeId);
   const focusModes = useWorkspaceStore((s) => s.focusModes);
 
   const setActiveRoute = useWorkspaceStore((s) => s.setActiveRoute);
   const setSidebarCollapsed = useWorkspaceStore((s) => s.setSidebarCollapsed);
+  const setGlassBoardOpen = useWorkspaceStore((s) => s.setGlassBoardOpen);
   const checkConnectorAccess = useWorkspaceStore((s) => s.checkConnectorAccess);
   const setPendingGuardConnector = useWorkspaceStore((s) => s.setPendingGuardConnector);
   const addConnector = useWorkspaceStore((s) => s.addConnector);
@@ -187,25 +188,21 @@ export function WorkbenchSidebar() {
       if (connector.kind === 'url') {
         await desktopBridge.openExternalUrl(connector.target);
         pushToast(
-          isZh ? `已打开「${connector.name}」` : `Opened "${connector.name}"`,
+          `已打开「${connector.name}」`,
           'success'
         );
       } else {
         const res = await desktopBridge.launchLocalApp(connector.target);
         pushToast(
           res.simulated
-            ? isZh
-              ? `网页预览：桌面端将启动「${connector.name}」`
-              : `Web preview: desktop app would launch "${connector.name}"`
-            : isZh
-              ? `正在启动「${connector.name}」`
-              : `Launching "${connector.name}"`,
+            ? `网页预览：桌面端将启动「${connector.name}」`
+            : `正在启动「${connector.name}」`,
           res.simulated ? 'info' : 'success'
         );
       }
     } catch {
       pushToast(
-        isZh ? `无法打开「${connector.name}」，请检查地址` : `Failed to open "${connector.name}"`,
+        `无法打开「${connector.name}」，请检查地址`,
         'warning'
       );
     }
@@ -237,18 +234,14 @@ export function WorkbenchSidebar() {
     let target = connectorForm.target.trim();
 
     if (!name) {
-      setConnectorError(isZh ? '请输入应用或网站名称' : 'Please enter a name');
+      setConnectorError('请输入应用或网站名称');
       return;
     }
     if (!target) {
       setConnectorError(
         connectorForm.kind === 'url'
-          ? isZh
-            ? '请输入有效网址（https://...）'
-            : 'Please enter a valid URL'
-          : isZh
-            ? '请输入本地应用路径'
-            : 'Please enter a local app path'
+          ? '请输入有效网址（https://...）'
+          : '请输入本地应用路径'
       );
       return;
     }
@@ -257,7 +250,7 @@ export function WorkbenchSidebar() {
       if (!/^https?:\/\//i.test(target)) {
         if (/^[a-z]+:/i.test(target)) {
           setConnectorError(
-            isZh ? '仅支持 http:// 或 https:// 协议网址' : 'Only http:// or https:// URLs are allowed'
+            '仅支持 http:// 或 https:// 协议网址'
           );
           return;
         }
@@ -276,10 +269,10 @@ export function WorkbenchSidebar() {
 
     if (connectorForm.id) {
       updateConnector(connectorForm.id, payload);
-      pushToast(isZh ? `已更新「${name}」` : `Updated "${name}"`, 'success');
+      pushToast(`已更新「${name}」`, 'success');
     } else {
       addConnector(payload);
-      pushToast(isZh ? `已添加「${name}」` : `Added "${name}"`, 'success');
+      pushToast(`已添加「${name}」`, 'success');
     }
 
     setConnectorDialogOpen(false);
@@ -290,7 +283,7 @@ export function WorkbenchSidebar() {
     if (!connectorToDelete) return;
     deleteConnector(connectorToDelete.id);
     pushToast(
-      isZh ? `已移除「${connectorToDelete.name}」` : `Removed "${connectorToDelete.name}"`,
+      `已移除「${connectorToDelete.name}」`,
       'info'
     );
     setConnectorToDelete(null);
@@ -303,7 +296,7 @@ export function WorkbenchSidebar() {
       if (picked) {
         addStudyFolder({ name: picked.name, path: picked.path, pinned: true });
         pushToast(
-          isZh ? `已绑定文件夹「${picked.name}」` : `Linked folder "${picked.name}"`,
+          `已绑定文件夹「${picked.name}」`,
           'success'
         );
         return;
@@ -319,14 +312,14 @@ export function WorkbenchSidebar() {
     e.preventDefault();
     const rawPath = folderPathInput.trim();
     if (!rawPath) {
-      setFolderError(isZh ? '请输入文件夹路径' : 'Please enter a folder path');
+      setFolderError('请输入文件夹路径');
       return;
     }
     const fallbackName =
       rawPath.replace(/\\/g, '/').split('/').filter(Boolean).pop() || 'Study Folder';
     const name = folderNameInput.trim() || fallbackName;
     addStudyFolder({ name, path: rawPath, pinned: true });
-    pushToast(isZh ? `已绑定「${name}」` : `Linked "${name}"`, 'success');
+    pushToast(`已绑定「${name}」`, 'success');
     setFolderDialogOpen(false);
     setFolderError(null);
   };
@@ -336,20 +329,18 @@ export function WorkbenchSidebar() {
       const res = await desktopBridge.openLocalPath(targetPath);
       if (res.simulated) {
         pushToast(
-          isZh
-            ? `网页预览：桌面端将直接打开「${displayName}」`
-            : `Web preview: desktop app would open "${displayName}"`,
+          `网页预览：桌面端将直接打开「${displayName}」`,
           'info'
         );
       } else {
         pushToast(
-          isZh ? `已打开「${displayName}」` : `Opened "${displayName}"`,
+          `已打开「${displayName}」`,
           'success'
         );
       }
     } catch {
       pushToast(
-        isZh ? `无法打开「${displayName}」` : `Unable to open "${displayName}"`,
+        `无法打开「${displayName}」`,
         'warning'
       );
     }
@@ -373,7 +364,7 @@ export function WorkbenchSidebar() {
     if (!folderToDelete) return;
     deleteStudyFolder(folderToDelete.id);
     pushToast(
-      isZh ? `已解绑「${folderToDelete.name}」` : `Unlinked "${folderToDelete.name}"`,
+      `已解绑「${folderToDelete.name}」`,
       'info'
     );
     setFolderToDelete(null);
@@ -387,7 +378,7 @@ export function WorkbenchSidebar() {
         className={cn(
           'z-sidebar flex h-full min-h-0 shrink-0 flex-col rounded-[24px] border border-[var(--glass-border)] select-none overflow-hidden',
           'pt-3.5 pb-3',
-          sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
+          sidebarCollapsed ? 'w-[68px]' : 'w-[224px]'
         )}
       >
         {/* Brand Header */}
@@ -426,8 +417,11 @@ export function WorkbenchSidebar() {
 
             {!sidebarCollapsed && (
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold tracking-tight text-[var(--glass-text)]">
-                  {t.appName}
+                <span
+                  title={t.appName}
+                  className="block truncate text-[13px] font-semibold tracking-tight text-[var(--glass-text)]"
+                >
+                  StudyFocus
                 </span>
                 {activeFocusMode && (
                   <span className="flex items-center gap-1 text-[10px] text-[var(--glass-text-muted)]">
@@ -436,9 +430,7 @@ export function WorkbenchSidebar() {
                       style={{ backgroundColor: activeFocusMode.color }}
                       aria-hidden="true"
                     />
-                    <span className="truncate">
-                      {isZh ? activeFocusMode.nameZh : activeFocusMode.nameEn}
-                    </span>
+                    <span className="truncate">{activeFocusMode.nameZh}</span>
                   </span>
                 )}
               </span>
@@ -496,6 +488,20 @@ export function WorkbenchSidebar() {
               </SidebarTooltip>
             );
           })}
+          <SidebarTooltip label={t.nav.glassBoard} enabled={sidebarCollapsed}>
+            <button
+              type="button"
+              onClick={() => setGlassBoardOpen(true)}
+              aria-label={t.nav.glassBoard}
+              className={cn(
+                'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] active:scale-[0.98]',
+                sidebarCollapsed && 'justify-center px-0'
+              )}
+            >
+              <LayoutGrid className="size-4 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span className="truncate">{t.nav.glassBoard}</span>}
+            </button>
+          </SidebarTooltip>
         </nav>
 
         <div className="mx-3 my-3 h-px bg-[var(--glass-divider)]" aria-hidden="true" />
@@ -593,7 +599,7 @@ export function WorkbenchSidebar() {
                       <button
                         type="button"
                         onClick={() => openEditConnectorDialog(connector)}
-                        aria-label={isZh ? `编辑 ${connector.name}` : `Edit ${connector.name}`}
+                        aria-label={`编辑 ${connector.name}`}
                         className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] opacity-0 transition-[opacity,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-active)] hover:text-[var(--glass-text)] focus-visible:opacity-100 group-hover:opacity-100"
                       >
                         <Pencil className="size-3" aria-hidden="true" />
@@ -711,7 +717,7 @@ export function WorkbenchSidebar() {
                         <button
                           type="button"
                           onClick={() => setFolderToDelete(folder)}
-                          aria-label={isZh ? `移除 ${folder.name}` : `Unlink ${folder.name}`}
+                          aria-label={`移除 ${folder.name}`}
                           className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] opacity-0 transition-[opacity,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-active)] hover:text-rose-300 focus-visible:opacity-100 group-hover:opacity-100"
                         >
                           <X className="size-3" aria-hidden="true" />
@@ -722,7 +728,7 @@ export function WorkbenchSidebar() {
                         <div className="ml-4 space-y-0.5 border-l border-[var(--glass-divider)] pl-2.5 pt-0.5">
                           {isLoading ? (
                             <div className="px-2 py-1.5 text-[11px] text-[var(--glass-text-muted)]">
-                              {isZh ? '加载中…' : 'Loading…'}
+                              {'加载中…'}
                             </div>
                           ) : entries.length === 0 ? (
                             <div className="px-2 py-1.5 text-[11px] text-[var(--glass-text-muted)]">
@@ -837,15 +843,11 @@ export function WorkbenchSidebar() {
                   <div>
                     <Dialog.Title className="text-base font-semibold text-[var(--glass-text)]">
                       {connectorForm.id
-                        ? isZh
-                          ? '编辑应用连接口'
-                          : 'Edit App Connector'
+                        ? '编辑应用连接口'
                         : t.sidebar.addConnector}
                     </Dialog.Title>
                     <Dialog.Description className="mt-0.5 text-xs text-[var(--glass-text-muted)]">
-                      {isZh
-                        ? '添加常用学习网页或本地桌面应用路径（.app / .exe）'
-                        : 'Add a study website URL or local app path (.app / .exe)'}
+                      {'添加常用学习网页或本地桌面应用路径（.app / .exe）'}
                     </Dialog.Description>
                   </div>
                   <Dialog.Close asChild>
@@ -895,12 +897,8 @@ export function WorkbenchSidebar() {
                           )}
                         >
                           {kind === 'url'
-                            ? isZh
-                              ? '网站网址 (URL)'
-                              : 'Website URL'
-                            : isZh
-                              ? '本地应用 (.app/.exe)'
-                              : 'Local App'}
+                            ? '网站网址 (URL)'
+                            : '本地应用 (.app/.exe)'}
                         </button>
                       );
                     })}
@@ -908,7 +906,7 @@ export function WorkbenchSidebar() {
 
                   <label className="block space-y-1">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                      {isZh ? '名称' : 'Name'}
+                      {'名称'}
                     </span>
                     <input
                       type="text"
@@ -924,12 +922,8 @@ export function WorkbenchSidebar() {
                   <label className="block space-y-1">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
                       {connectorForm.kind === 'url'
-                        ? isZh
-                          ? '网址'
-                          : 'Target URL'
-                        : isZh
-                          ? '应用路径'
-                          : 'Executable / App Path'}
+                        ? '网址'
+                        : '应用路径'}
                     </span>
                     <input
                       type="text"
@@ -949,16 +943,16 @@ export function WorkbenchSidebar() {
                   {/* Icon selector */}
                   <div className="space-y-1.5">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                      {isZh ? '图标' : 'Icon'}
+                      {'图标'}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {CONNECTOR_ICON_KEYS.map(({ key, labelZh, labelEn }) => {
+                      {CONNECTOR_ICON_KEYS.map(({ key, labelZh }) => {
                         const active = connectorForm.iconKey === key;
                         return (
                           <button
                             key={key}
                             type="button"
-                            aria-label={isZh ? labelZh : labelEn}
+                            aria-label={labelZh}
                             aria-pressed={active}
                             onClick={() =>
                               setConnectorForm((p) => ({ ...p, iconKey: key }))
@@ -983,7 +977,7 @@ export function WorkbenchSidebar() {
                   {/* Calm Accent Swatches */}
                   <div className="space-y-1.5">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                      {isZh ? '色标' : 'Color'}
+                      色标
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {FOCUS_COLOR_SWATCHES.map((swatch) => {
@@ -993,7 +987,7 @@ export function WorkbenchSidebar() {
                           <button
                             key={swatch.hex}
                             type="button"
-                            aria-label={isZh ? swatch.labelZh : swatch.labelEn}
+                            aria-label={swatch.labelZh}
                             aria-pressed={active}
                             onClick={() =>
                               setConnectorForm((p) => ({ ...p, accentColor: swatch.hex }))
@@ -1065,13 +1059,11 @@ export function WorkbenchSidebar() {
                 className="anim-glass-enter rounded-[26px] p-6"
               >
                 <AlertDialog.Title className="text-base font-semibold text-[var(--glass-text)]">
-                  {isZh ? '移除此连接口？' : 'Remove connector?'}
+                  {'移除此连接口？'}
                 </AlertDialog.Title>
                 <AlertDialog.Description className="mt-2 text-sm text-[var(--glass-text-secondary)]">
                   {connectorToDelete
-                    ? isZh
-                      ? `确定从侧栏移除「${connectorToDelete.name}」吗？`
-                      : `Remove "${connectorToDelete.name}" from the sidebar?`
+                    ? `确定从侧栏移除「${connectorToDelete.name}」吗？`
                     : ''}
                 </AlertDialog.Description>
                 <div className="mt-5 flex justify-end gap-2">
@@ -1111,9 +1103,7 @@ export function WorkbenchSidebar() {
                       {t.sidebar.addFolder}
                     </Dialog.Title>
                     <Dialog.Description className="mt-1 text-xs text-[var(--glass-text-muted)]">
-                      {isZh
-                        ? '当前处于网页预览或手动录入模式，请输入本地学习目录路径。'
-                        : 'Enter a folder path to pin it (native picker runs automatically on desktop).'}
+                      {'当前处于网页预览或手动录入模式，请输入本地学习目录路径。'}
                     </Dialog.Description>
                   </div>
                   <Dialog.Close asChild>
@@ -1130,12 +1120,12 @@ export function WorkbenchSidebar() {
                 <form onSubmit={handleSaveManualFolder} className="mt-4 space-y-3.5">
                   <label className="block space-y-1">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                      {isZh ? '显示名称（可选）' : 'Display name (optional)'}
+                      {'显示名称（可选）'}
                     </span>
                     <input
                       type="text"
                       value={folderNameInput}
-                      placeholder={isZh ? '例如：论文资料' : 'e.g. Thesis Notes'}
+                      placeholder={'例如：论文资料'}
                       onChange={(e) => setFolderNameInput(e.target.value)}
                       className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2 text-sm text-[var(--glass-text)] outline-none focus:border-[var(--scene-accent)]"
                     />
@@ -1143,7 +1133,7 @@ export function WorkbenchSidebar() {
 
                   <label className="block space-y-1">
                     <span className="text-xs font-medium text-[var(--glass-text-secondary)]">
-                      {isZh ? '文件夹路径' : 'Folder path'}
+                      {'文件夹路径'}
                     </span>
                     <input
                       type="text"
@@ -1192,13 +1182,11 @@ export function WorkbenchSidebar() {
                 className="anim-glass-enter rounded-[26px] p-6"
               >
                 <AlertDialog.Title className="text-base font-semibold text-[var(--glass-text)]">
-                  {isZh ? '解绑学习文件夹？' : 'Unlink study folder?'}
+                  {'解绑学习文件夹？'}
                 </AlertDialog.Title>
                 <AlertDialog.Description className="mt-2 text-sm text-[var(--glass-text-secondary)]">
                   {folderToDelete
-                    ? isZh
-                      ? `仅移除侧栏快捷入口「${folderToDelete.name}」，不会删除磁盘上的本地文件。`
-                      : `Removes the "${folderToDelete.name}" shortcut only. Local files will not be deleted.`
+                    ? `仅移除侧栏快捷入口「${folderToDelete.name}」，不会删除磁盘上的本地文件。`
                     : ''}
                 </AlertDialog.Description>
                 <div className="mt-5 flex justify-end gap-2">

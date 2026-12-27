@@ -12,6 +12,7 @@ import {
   Focus,
   Home,
   Image,
+  LayoutGrid,
   Pause,
   PenTool,
   Play,
@@ -45,36 +46,37 @@ interface CommandItem {
   perform: () => void;
 }
 
-function fuzzyScore(text: string, query: string): number {
+/**
+ * Deterministic scoring: exact (+120) > prefix (+80) > substring (+45) > fuzzy (+1..25)
+ */
+function scoreField(text: string, query: string): number {
   const q = query.trim().toLowerCase();
   if (!q) return 1;
   const target = text.toLowerCase();
-  const exactIdx = target.indexOf(q);
-  if (exactIdx !== -1) {
-    return exactIdx === 0 ? 100 : 75 - Math.min(30, exactIdx);
-  }
-  // Ordered character subsequence match
+  if (target === q) return 120;
+  if (target.startsWith(q)) return 80;
+  if (target.includes(q)) return 45;
+
   let ti = 0;
   let score = 0;
   let consecutive = 0;
   for (let qi = 0; qi < q.length; qi += 1) {
-    const ch = q[qi];
-    const found = target.indexOf(ch, ti);
+    const found = target.indexOf(q[qi], ti);
     if (found === -1) return 0;
     if (found === ti) {
       consecutive += 1;
-      score += 5 + consecutive * 2;
+      score += 3 + consecutive;
     } else {
       consecutive = 0;
-      score += 2;
+      score += 1;
     }
     ti = found + 1;
   }
-  return score;
+  return Math.min(25, score);
 }
 
 export function CommandPalette() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const open = useWorkspaceStore((s) => s.commandPaletteOpen);
   const setOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
   const paletteEnabled = useWorkspaceStore((s) => Boolean(s.enabledExtensions['command-palette']));
@@ -96,6 +98,8 @@ export function CommandPalette() {
   const resetEyeBreak = useWorkspaceStore((s) => s.resetEyeBreak);
   const furnitureDrawerOpen = useWorkspaceStore((s) => s.furnitureDrawerOpen);
   const setFurnitureDrawerOpen = useWorkspaceStore((s) => s.setFurnitureDrawerOpen);
+  const glassBoardOpen = useWorkspaceStore((s) => s.glassBoardOpen);
+  const setGlassBoardOpen = useWorkspaceStore((s) => s.setGlassBoardOpen);
   const mixerOpen = useWorkspaceStore((s) => s.mixerOpen);
   const setMixerOpen = useWorkspaceStore((s) => s.setMixerOpen);
   const connectors = useWorkspaceStore((s) => s.connectors);
@@ -112,11 +116,9 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Global Cmd+K / Ctrl+K shortcut (guarded against duplicate listeners)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!paletteEnabled) return;
-      if (event.defaultPrevented) return;
+      if (!paletteEnabled || event.defaultPrevented) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         const cur = useWorkspaceStore.getState().commandPaletteOpen;
@@ -137,21 +139,11 @@ export function CommandPalette() {
 
   const baseItems = useMemo<CommandItem[]>(() => {
     const list: CommandItem[] = [];
-    const navGroup = isZh ? '页面导航' : 'Navigate';
-    const timerGroup = isZh ? '计时控制' : 'Timer';
-    const modeGroup = isZh ? '专注模式' : 'Focus Modes';
-    const wallGroup = isZh ? '窗外风景' : 'Wallpapers';
-    const hydrationGroup = isZh ? '饮水与护眼' : 'Hydration & Eye Care';
-    const toolsGroup = isZh ? '桌面工具' : 'Desk Tools';
-    const appGroup = isZh ? 'App 连接口' : 'App Connectors';
-    const extGroup = isZh ? '官方扩展' : 'Extensions';
-
     const closeAnd = (fn: () => void) => () => {
       setOpen(false);
       fn();
     };
 
-    // 1. Navigate views
     const navEntries: Array<{
       id: typeof activeRoute;
       label: string;
@@ -159,235 +151,55 @@ export function CommandPalette() {
       icon: React.ReactNode;
       available?: boolean;
     }> = [
-      { id: 'home', label: t.nav.home, keywords: 'home desk 首页 书桌', icon: <Home className="size-4" /> },
-      { id: 'focus', label: t.nav.focus, keywords: 'focus mode 专注 模式', icon: <Focus className="size-4" /> },
-      { id: 'calendar', label: t.nav.calendar, keywords: 'calendar reminder task 日历 提醒 待办', icon: <CalendarDays className="size-4" /> },
+      { id: 'home', label: t.nav.home, keywords: '首页 书桌 desk home', icon: <Home className="size-4" /> },
+      { id: 'focus', label: t.nav.focus, keywords: '专注 模式 focus', icon: <Focus className="size-4" /> },
+      { id: 'calendar', label: t.nav.calendar, keywords: '日历 提醒 待办 calendar', icon: <CalendarDays className="size-4" /> },
       {
         id: 'penbox',
         label: t.nav.penbox,
-        keywords: 'pen box mindmap drawing notes 笔盒 导图 白板 笔记',
+        keywords: '笔盒 导图 白板 笔记 mindmap notes',
         icon: <PenTool className="size-4" />,
         available: Boolean(enabledExtensions['pen-box-studio']),
       },
       {
         id: 'analytics',
         label: t.nav.analytics,
-        keywords: 'analytics heatmap stats 统计 热力图',
+        keywords: '统计 热力图 analytics heatmap',
         icon: <BarChart3 className="size-4" />,
         available: Boolean(enabledExtensions['focus-analytics']),
       },
-      { id: 'extensions', label: t.nav.extensions, keywords: 'extensions plugin marketplace 扩展 插件', icon: <Puzzle className="size-4" /> },
-      { id: 'settings', label: t.nav.settings, keywords: 'settings preference backup 设置 备份', icon: <Settings className="size-4" /> },
+      { id: 'extensions', label: t.nav.extensions, keywords: '扩展 插件 extension', icon: <Puzzle className="size-4" /> },
+      { id: 'settings', label: t.nav.settings, keywords: '设置 备份 玻璃 settings', icon: <Settings className="size-4" /> },
     ];
 
     navEntries.forEach((entry) => {
       if (entry.available === false) return;
       list.push({
         id: `nav-${entry.id}`,
-        group: navGroup,
+        group: '页面导航',
         label: entry.label,
-        subtitle: activeRoute === entry.id ? (isZh ? '当前页面' : 'Current view') : undefined,
+        subtitle: activeRoute === entry.id ? '当前页面' : undefined,
         keywords: `${entry.label} ${entry.keywords}`,
         icon: entry.icon,
-        badge: activeRoute === entry.id ? (isZh ? '当前' : 'Here') : undefined,
+        badge: activeRoute === entry.id ? '当前' : undefined,
         perform: closeAnd(() => setActiveRoute(entry.id)),
       });
     });
 
-    // 2. Timer actions
     list.push(
       {
-        id: 'timer-toggle',
-        group: timerGroup,
-        label: timer.isRunning
-          ? isZh
-            ? '暂停专注计时'
-            : 'Pause Focus Timer'
-          : isZh
-            ? '开始专注计时'
-            : 'Start Focus Timer',
-        keywords: 'start pause timer pomodoro 开始 暂停 番茄',
-        icon: timer.isRunning ? <Pause className="size-4" /> : <Play className="size-4" />,
-        perform: closeAnd(() => {
-          toggleTimer();
-          pushToast(
-            timer.isRunning
-              ? isZh
-                ? '计时已暂停'
-                : 'Timer paused'
-              : isZh
-                ? '开始专注'
-                : 'Focus started',
-            'info'
-          );
-        }),
+        id: 'tool-glassboard',
+        group: '桌面工具',
+        label: glassBoardOpen ? '关闭 GlassBoard 大面板' : '打开 GlassBoard 大面板',
+        keywords: '大面板 启动台 工作区 glassboard launchpad',
+        icon: <LayoutGrid className="size-4" />,
+        perform: closeAnd(() => setGlassBoardOpen(!glassBoardOpen)),
       },
-      {
-        id: 'timer-reset',
-        group: timerGroup,
-        label: isZh ? '重置计时器' : 'Reset Timer',
-        keywords: 'reset timer 重置 计时器',
-        icon: <RotateCcw className="size-4" />,
-        perform: closeAnd(() => {
-          resetTimer();
-          pushToast(isZh ? '计时器已重置' : 'Timer reset', 'info');
-        }),
-      },
-      {
-        id: 'timer-skip',
-        group: timerGroup,
-        label: isZh ? '跳过当前阶段' : 'Skip Current Phase',
-        keywords: 'skip break next phase 跳过 休息',
-        icon: <SkipForward className="size-4" />,
-        perform: closeAnd(() => {
-          skipTimerPhase();
-          pushToast(isZh ? '已切换至下一阶段' : 'Skipped to next phase', 'info');
-        }),
-      }
-    );
-
-    // 3. Switch Focus Modes
-    focusModes.forEach((mode) => {
-      const modeName = isZh ? mode.nameZh : mode.nameEn;
-      const isCurrent = timer.activeFocusModeId === mode.id;
-      list.push({
-        id: `mode-${mode.id}`,
-        group: modeGroup,
-        label: isZh ? `切换专注模式：${modeName}` : `Switch Focus Mode: ${modeName}`,
-        subtitle: isZh ? `${mode.focusMinutes} 分钟专注` : `${mode.focusMinutes}m focus`,
-        keywords: `${mode.nameZh} ${mode.nameEn} focus mode 专注模式`,
-        icon: (
-          <span
-            className="size-3 rounded-full border border-white/30"
-            style={{ backgroundColor: mode.color }}
-          />
-        ),
-        badge: isCurrent ? (isZh ? '使用中' : 'Active') : undefined,
-        perform: closeAnd(() => {
-          setActiveFocusMode(mode.id);
-          pushToast(
-            isZh ? `已切换至「${modeName}」` : `Switched to "${modeName}"`,
-            'success'
-          );
-        }),
-      });
-    });
-
-    // 4. Switch Wallpapers (5 scenic presets)
-    WALLPAPER_PRESETS.forEach((preset) => {
-      const name = isZh ? preset.nameZh : preset.nameEn;
-      const active = wallpaperId === preset.id;
-      list.push({
-        id: `wall-${preset.id}`,
-        group: wallGroup,
-        label: isZh ? `切换窗景：${name}` : `Switch Wallpaper: ${name}`,
-        subtitle: isZh ? preset.subtitleZh : preset.subtitleEn,
-        keywords: `${preset.nameZh} ${preset.nameEn} ${preset.subtitleZh} wallpaper 窗景 壁纸`,
-        icon: <Image className="size-4" />,
-        badge: active ? (isZh ? '当前' : 'Active') : undefined,
-        perform: closeAnd(() => {
-          setWallpaper(preset.id);
-          setActiveRoute('home');
-          pushToast(
-            isZh ? `窗景已切换为「${name}」` : `Wallpaper set to "${name}"`,
-            'info'
-          );
-        }),
-      });
-    });
-
-    // 5. Hydration actions
-    list.push(
-      {
-        id: 'hydration-sip',
-        group: hydrationGroup,
-        label: isZh ? '记录喝一口水 (+1)' : 'Drink a Sip (+1 cup)',
-        subtitle: `${hydration.todayCups}/${hydration.dailyGoalCups}`,
-        keywords: 'drink water sip hydration 喝水 饮水',
-        icon: <Droplets className="size-4 text-sky-400" />,
-        perform: closeAnd(() => {
-          const activeMode = focusModes.find((m) => m.id === timer.activeFocusModeId);
-          drinkWater();
-          if (
-            soundEffectsEnabled &&
-            hydration.soundEnabled &&
-            activeMode?.hydrationAlertMode !== 'visual-only' &&
-            activeMode?.hydrationAlertMode !== 'paused'
-          ) {
-            playWaterDropletChime();
-          }
-          pushToast(
-            `${t.desk.sipToast} · ${hydration.todayCups + 1}/${hydration.dailyGoalCups}`,
-            'success'
-          );
-        }),
-      },
-      {
-        id: 'hydration-preview',
-        group: hydrationGroup,
-        label: isZh ? '预览水杯提醒动效' : 'Preview Water Cup Reminder',
-        subtitle: isZh ? '触发提醒并回到桌面' : 'Trigger due animation on desk',
-        keywords: 'preview cup ripple animation 预览 水杯 动效 提醒',
-        icon: <Sparkles className="size-4 text-amber-400" />,
-        perform: closeAnd(() => {
-          triggerHydrationReminderNow();
-          setActiveRoute('home');
-          pushToast(
-            isZh ? '已触发水杯提醒动效' : 'Water cup reminder previewed',
-            'info'
-          );
-        }),
-      },
-      {
-        id: 'hydration-eyecare-toggle',
-        group: hydrationGroup,
-        label: hydration.eyeCare202020Enabled
-          ? isZh
-            ? '关闭 20-20-20 护眼提醒'
-            : 'Disable 20-20-20 Eye Care'
-          : isZh
-            ? '开启 20-20-20 护眼提醒'
-            : 'Enable 20-20-20 Eye Care',
-        subtitle: hydration.eyeBreakDue
-          ? isZh
-            ? '当前有待完成远眺提醒'
-            : 'Eye break currently due'
-          : undefined,
-        keywords: 'eye care break 20-20-20 护眼 远眺',
-        icon: <Eye className="size-4" />,
-        perform: closeAnd(() => {
-          const next = !hydration.eyeCare202020Enabled;
-          updateHydrationSettings({ eyeCare202020Enabled: next });
-          if (!next && hydration.eyeBreakDue) {
-            resetEyeBreak();
-          }
-          pushToast(
-            next
-              ? isZh
-                ? '已开启 20-20-20 护眼提醒'
-                : 'Eye-care reminders enabled'
-              : isZh
-                ? '已关闭 20-20-20 护眼提醒'
-                : 'Eye-care reminders disabled',
-            'info'
-          );
-        }),
-      }
-    );
-
-    // 6. Toggle Desk Tools
-    list.push(
       {
         id: 'tool-furniture',
-        group: toolsGroup,
-        label: furnitureDrawerOpen
-          ? isZh
-            ? '关闭家具与摆件工坊'
-            : 'Close Furniture Studio'
-          : isZh
-            ? '打开家具与摆件工坊'
-            : 'Open Furniture Studio',
-        keywords: 'furniture decor studio desk 家具 摆件 工坊',
+        group: '桌面工具',
+        label: furnitureDrawerOpen ? '关闭家具与摆件工坊' : '打开家具与摆件工坊',
+        keywords: '家具 摆件 桌垫 工坊 furniture',
         icon: <Armchair className="size-4" />,
         perform: closeAnd(() => {
           if (!enabledExtensions['furniture-studio']) {
@@ -399,15 +211,9 @@ export function CommandPalette() {
       },
       {
         id: 'tool-mixer',
-        group: toolsGroup,
-        label: mixerOpen
-          ? isZh
-            ? '关闭白噪音混音台'
-            : 'Close Ambient Mixer'
-          : isZh
-            ? '打开白噪音混音台'
-            : 'Open Ambient Mixer',
-        keywords: 'ambient sound mixer rain wind fireplace cafe 白噪音 混音',
+        group: '桌面工具',
+        label: mixerOpen ? '关闭白噪音混音台' : '打开白噪音混音台',
+        keywords: '白噪音 混音 细雨 松风 mixer sound',
         icon: <Waves className="size-4" />,
         perform: closeAnd(() => {
           if (!enabledExtensions['ambient-soundscape']) {
@@ -418,36 +224,155 @@ export function CommandPalette() {
       }
     );
 
-    // 7. Launch App Connectors (respect Focus Mode guard!)
+    list.push(
+      {
+        id: 'timer-toggle',
+        group: '计时控制',
+        label: timer.isRunning ? '暂停计时' : '开始计时',
+        keywords: '开始 暂停 番茄 计时 start pause timer',
+        icon: timer.isRunning ? <Pause className="size-4" /> : <Play className="size-4" />,
+        perform: closeAnd(() => toggleTimer()),
+      },
+      {
+        id: 'timer-reset',
+        group: '计时控制',
+        label: '重置计时器',
+        keywords: '重置 计时器 reset',
+        icon: <RotateCcw className="size-4" />,
+        perform: closeAnd(() => {
+          resetTimer();
+          pushToast('计时器已重置', 'info');
+        }),
+      },
+      {
+        id: 'timer-skip',
+        group: '计时控制',
+        label: '跳过当前阶段',
+        keywords: '跳过 短休 长休 skip',
+        icon: <SkipForward className="size-4" />,
+        perform: closeAnd(() => {
+          skipTimerPhase();
+          pushToast('已切换至下一阶段', 'info');
+        }),
+      }
+    );
+
+    focusModes.forEach((mode) => {
+      const isCurrent = timer.activeFocusModeId === mode.id;
+      list.push({
+        id: `mode-${mode.id}`,
+        group: '专注模式',
+        label: `切换专注模式：${mode.nameZh}`,
+        subtitle: `${mode.focusMinutes} 分钟专注`,
+        keywords: `${mode.nameZh} 专注模式`,
+        icon: (
+          <span
+            className="size-3 rounded-full border border-white/30"
+            style={{ backgroundColor: mode.color }}
+          />
+        ),
+        badge: isCurrent ? '使用中' : undefined,
+        perform: closeAnd(() => {
+          if (mode.id === timer.activeFocusModeId) return;
+          setActiveFocusMode(mode.id);
+          pushToast(`已切换至「${mode.nameZh}」`, 'success');
+        }),
+      });
+    });
+
+    WALLPAPER_PRESETS.forEach((preset) => {
+      const active = wallpaperId === preset.id;
+      list.push({
+        id: `wall-${preset.id}`,
+        group: '窗外风景',
+        label: `切换窗景：${preset.nameZh}`,
+        subtitle: preset.subtitleZh,
+        keywords: `${preset.nameZh} ${preset.subtitleZh} 窗景 壁纸`,
+        icon: <Image className="size-4" />,
+        badge: active ? '当前' : undefined,
+        perform: closeAnd(() => {
+          setWallpaper(preset.id);
+          setActiveRoute('home');
+          pushToast(`窗景已切换为「${preset.nameZh}」`, 'info');
+        }),
+      });
+    });
+
+    list.push(
+      {
+        id: 'hydration-sip',
+        group: '饮水与护眼',
+        label: '记录喝一口水 (+1)',
+        subtitle: `${hydration.todayCups}/${hydration.dailyGoalCups}`,
+        keywords: '喝水 饮水 水杯 drink water',
+        icon: <Droplets className="size-4 text-sky-300" />,
+        perform: closeAnd(() => {
+          const activeMode = focusModes.find((m) => m.id === timer.activeFocusModeId);
+          drinkWater();
+          if (
+            soundEffectsEnabled &&
+            hydration.soundEnabled &&
+            activeMode?.hydrationAlertMode === 'full'
+          ) {
+            playWaterDropletChime();
+          }
+          pushToast(`${t.desk.sipToast} · ${hydration.todayCups + 1}/${hydration.dailyGoalCups}`, 'success');
+        }),
+      },
+      {
+        id: 'hydration-preview',
+        group: '饮水与护眼',
+        label: '预览水杯提醒动效',
+        subtitle: '触发提醒并回到桌面',
+        keywords: '预览 水杯 动效 提醒',
+        icon: <Sparkles className="size-4 text-amber-300" />,
+        perform: closeAnd(() => {
+          triggerHydrationReminderNow();
+          setActiveRoute('home');
+          pushToast('已触发水杯提醒动效', 'info');
+        }),
+      },
+      {
+        id: 'hydration-eyecare-toggle',
+        group: '饮水与护眼',
+        label: hydration.eyeCare202020Enabled
+          ? '关闭 20-20-20 护眼提醒'
+          : '开启 20-20-20 护眼提醒',
+        subtitle: hydration.eyeBreakDue ? '当前有待完成远眺提醒' : undefined,
+        keywords: '护眼 远眺 20-20-20',
+        icon: <Eye className="size-4" />,
+        perform: closeAnd(() => {
+          const next = !hydration.eyeCare202020Enabled;
+          updateHydrationSettings({ eyeCare202020Enabled: next });
+          if (!next && hydration.eyeBreakDue) resetEyeBreak();
+          pushToast(next ? '已开启 20-20-20 护眼提醒' : '已关闭 20-20-20 护眼提醒', 'info');
+        }),
+      }
+    );
+
     connectors.forEach((connector) => {
       const access = checkConnectorAccess(connector);
       list.push({
         id: `connector-${connector.id}`,
-        group: appGroup,
-        label: isZh ? `打开应用：${connector.name}` : `Launch App: ${connector.name}`,
+        group: 'App 连接口',
+        label: `打开应用：${connector.name}`,
         subtitle: connector.target,
-        keywords: `${connector.name} ${connector.category} ${connector.target} app launch 打开 应用`,
+        keywords: `${connector.name} ${connector.category} ${connector.target} 打开`,
         icon: <ExternalLink className="size-4" />,
-        badge: !access.allowed ? (isZh ? '专注受限' : 'Guarded') : undefined,
+        badge: !access.allowed ? '专注受限' : undefined,
         perform: closeAnd(() => {
-          const check = checkConnectorAccess(connector);
-          if (!check.allowed) {
+          if (!checkConnectorAccess(connector).allowed) {
             setPendingGuardConnector(connector);
             return;
           }
           if (connector.kind === 'url') {
             desktopBridge.openExternalUrl(connector.target).catch(() => {
-              pushToast(isZh ? '无法打开该网址' : 'Unable to open URL', 'warning');
+              pushToast('无法打开该网址', 'warning');
             });
           } else {
             desktopBridge.launchLocalApp(connector.target).then((res) => {
               if (res.simulated) {
-                pushToast(
-                  isZh
-                    ? `网页预览模式下已模拟启动「${connector.name}」`
-                    : `Simulated launching "${connector.name}" in web preview`,
-                  'info'
-                );
+                pushToast(`网页预览：桌面端将启动「${connector.name}」`, 'info');
               }
             });
           }
@@ -455,27 +380,18 @@ export function CommandPalette() {
       });
     });
 
-    // 8. Toggle Official Extensions
     OFFICIAL_EXTENSIONS.forEach((ext) => {
       const isOn = Boolean(enabledExtensions[ext.id]);
-      const extName = isZh ? ext.nameZh : ext.nameEn;
       list.push({
         id: `ext-${ext.id}`,
-        group: extGroup,
-        label: isZh
-          ? `${isOn ? '停用' : '启用'}扩展：${extName}`
-          : `${isOn ? 'Disable' : 'Enable'} Extension: ${extName}`,
-        keywords: `${ext.nameZh} ${ext.nameEn} extension toggle 扩展 开关`,
+        group: '官方扩展',
+        label: `${isOn ? '停用' : '启用'}扩展：${ext.nameZh}`,
+        keywords: `${ext.nameZh} 扩展 开关`,
         icon: <Puzzle className="size-4" />,
-        badge: isOn ? (isZh ? '已开' : 'On') : isZh ? '已关' : 'Off',
+        badge: isOn ? '已开' : '已关',
         perform: closeAnd(() => {
           setExtensionEnabled(ext.id, !isOn);
-          pushToast(
-            isZh
-              ? `${!isOn ? '已启用' : '已停用'}「${extName}」`
-              : `${!isOn ? 'Enabled' : 'Disabled'} "${extName}"`,
-            !isOn ? 'success' : 'info'
-          );
+          pushToast(`${!isOn ? '已启用' : '已停用'}「${ext.nameZh}」`, !isOn ? 'success' : 'info');
         }),
       });
     });
@@ -489,12 +405,12 @@ export function CommandPalette() {
     enabledExtensions,
     focusModes,
     furnitureDrawerOpen,
+    glassBoardOpen,
     hydration.dailyGoalCups,
     hydration.eyeBreakDue,
     hydration.eyeCare202020Enabled,
     hydration.soundEnabled,
     hydration.todayCups,
-    isZh,
     mixerOpen,
     pushToast,
     resetEyeBreak,
@@ -503,6 +419,7 @@ export function CommandPalette() {
     setActiveRoute,
     setExtensionEnabled,
     setFurnitureDrawerOpen,
+    setGlassBoardOpen,
     setMixerOpen,
     setOpen,
     setPendingGuardConnector,
@@ -524,43 +441,40 @@ export function CommandPalette() {
     const createTaskItem: CommandItem | null = trimmed
       ? {
           id: 'quick-create-task',
-          group: isZh ? '快速创建' : 'Quick Create',
-          label: isZh ? `创建待办: ${trimmed}` : `Create reminder: ${trimmed}`,
-          subtitle: isZh ? '添加到今天清单' : 'Add to Today list',
+          group: '快速创建',
+          label: `创建待办: ${trimmed}`,
+          subtitle: '添加到今天清单',
           keywords: trimmed,
           icon: <PlusCircle className="size-4" style={{ color: 'var(--scene-accent)' }} />,
-          badge: isZh ? '回车添加' : 'Enter',
+          badge: '回车添加',
           perform: () => {
             addTask({ title: trimmed, dueDate: toDateKey(new Date()) });
             setOpen(false);
-            pushToast(
-              isZh ? `已创建待办「${trimmed}」` : `Added reminder "${trimmed}"`,
-              'success'
-            );
+            pushToast(`已创建待办「${trimmed}」`, 'success');
           },
         }
       : null;
 
-    if (!trimmed) {
-      return baseItems;
-    }
+    if (!trimmed) return baseItems;
 
     const scored = baseItems
-      .map((item) => ({
-        item,
-        score: Math.max(
-          fuzzyScore(item.label, trimmed),
-          fuzzyScore(item.keywords, trimmed),
-          item.subtitle ? fuzzyScore(item.subtitle, trimmed) * 0.7 : 0
-        ),
-      }))
+      .map((item) => {
+        const labelScore = scoreField(item.label, trimmed);
+        const keywordScore = Math.min(35, scoreField(item.keywords, trimmed) > 0 ? 35 : 0);
+        const subScore = item.subtitle ? Math.min(20, scoreField(item.subtitle, trimmed) * 0.4) : 0;
+        return {
+          item,
+          score: Math.max(labelScore, keywordScore, subScore),
+        };
+      })
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
 
     if (!createTaskItem) return scored;
-    return scored.length === 0 ? [createTaskItem] : [createTaskItem, ...scored];
-  }, [addTask, baseItems, isZh, pushToast, query, setOpen]);
+    // Bug fix: matched commands always outrank quick-create; quick-create sits at the bottom
+    return scored.length === 0 ? [createTaskItem] : [...scored, createTaskItem];
+  }, [addTask, baseItems, pushToast, query, setOpen]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -585,9 +499,7 @@ export function CommandPalette() {
       setActiveIndex((i) => (results.length > 0 ? (i + 1) % results.length : 0));
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveIndex((i) =>
-        results.length > 0 ? (i - 1 + results.length) % results.length : 0
-      );
+      setActiveIndex((i) => (results.length > 0 ? (i - 1 + results.length) % results.length : 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const target = results[activeIndex];
@@ -597,19 +509,17 @@ export function CommandPalette() {
 
   if (!paletteEnabled) return null;
 
-  // Group results while preserving flat keyboard index order
-  const grouped = results.reduce<Array<{ group: string; items: Array<{ item: CommandItem; flatIndex: number }> }>>(
-    (acc, item, flatIndex) => {
-      const last = acc[acc.length - 1];
-      if (last && last.group === item.group) {
-        last.items.push({ item, flatIndex });
-      } else {
-        acc.push({ group: item.group, items: [{ item, flatIndex }] });
-      }
-      return acc;
-    },
-    []
-  );
+  const grouped = results.reduce<
+    Array<{ group: string; items: Array<{ item: CommandItem; flatIndex: number }> }>
+  >((acc, item, flatIndex) => {
+    const last = acc[acc.length - 1];
+    if (last && last.group === item.group) {
+      last.items.push({ item, flatIndex });
+    } else {
+      acc.push({ group: item.group, items: [{ item, flatIndex }] });
+    }
+    return acc;
+  }, []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -619,15 +529,12 @@ export function CommandPalette() {
           aria-describedby={undefined}
           className="fixed left-1/2 top-[12vh] z-modal w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 outline-none"
         >
-          <Dialog.Title className="sr-only">
-            {isZh ? '全局快捷指令面板' : 'Command Palette'}
-          </Dialog.Title>
+          <Dialog.Title className="sr-only">全局快捷指令面板</Dialog.Title>
           <LiquidGlassSurface
             variant="elevated"
             refractionLens
             className="anim-glass-enter overflow-hidden rounded-3xl"
           >
-            {/* Search Header */}
             <div className="flex items-center gap-3 border-b border-[var(--glass-divider)] px-4 py-3.5">
               <Search className="size-4.5 shrink-0 text-[var(--glass-text-muted)]" />
               <input
@@ -636,13 +543,9 @@ export function CommandPalette() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder={
-                  isZh
-                    ? '搜索页面、模式、窗景、应用，或输入待办回车创建…'
-                    : 'Search views, modes, wallpapers, apps, or type a reminder…'
-                }
-                aria-label={isZh ? '搜索快捷指令' : 'Search commands'}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:outline-none"
+                placeholder="搜索页面、模式、窗景、应用，或输入待办回车创建…"
+                aria-label="搜索快捷指令"
+                className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-[var(--glass-text-muted)] focus:outline-none"
               />
               <span className="font-numeric shrink-0 text-[11px] text-[var(--glass-text-muted)]">
                 {results.length}
@@ -652,16 +555,15 @@ export function CommandPalette() {
               </kbd>
             </div>
 
-            {/* Results List */}
             <div
               role="listbox"
-              aria-label={isZh ? '指令列表' : 'Command results'}
+              aria-label="指令列表"
               className="max-h-[56vh] overflow-y-auto glass-scroll p-2"
             >
               {results.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-4 py-10 text-center text-xs text-[var(--glass-text-muted)]">
                   <CheckSquare className="mb-2 size-6 opacity-50" />
-                  <p>{isZh ? '没有匹配的指令' : 'No matching commands'}</p>
+                  <p>没有匹配的指令</p>
                 </div>
               ) : (
                 grouped.map((section) => (
@@ -686,7 +588,7 @@ export function CommandPalette() {
                             className={cn(
                               'flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors duration-100 ease-out',
                               selected
-                                ? 'bg-[var(--glass-surface-active)] text-[var(--glass-text)]'
+                                ? 'bg-[var(--glass-surface-active)] text-white'
                                 : 'text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)]'
                             )}
                           >
@@ -694,13 +596,13 @@ export function CommandPalette() {
                               <span
                                 className={cn(
                                   'flex size-8 shrink-0 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)]',
-                                  selected && 'border-[var(--scene-accent)] text-[var(--glass-text)]'
+                                  selected && 'border-[var(--scene-accent)] text-white'
                                 )}
                               >
                                 {item.icon}
                               </span>
                               <div className="min-w-0">
-                                <div className="truncate text-sm font-medium text-[var(--glass-text)]">
+                                <div className="truncate text-sm font-medium text-white">
                                   {item.label}
                                 </div>
                                 {item.subtitle && (
@@ -730,26 +632,25 @@ export function CommandPalette() {
               )}
             </div>
 
-            {/* Footer Keycap Hints */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--glass-divider)] px-4 py-2.5 text-[11px] text-[var(--glass-text-muted)]">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-1 font-mono text-[10px]">
                     ↑↓
                   </kbd>
-                  {isZh ? '导航' : 'Navigate'}
+                  导航
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-1 font-mono text-[10px]">
                     ↵
                   </kbd>
-                  {isZh ? '执行' : 'Run'}
+                  执行
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-1 font-mono text-[10px]">
                     ESC
                   </kbd>
-                  {isZh ? '关闭' : 'Close'}
+                  关闭
                 </span>
               </div>
               <span className="font-mono text-[10px] opacity-75">⌘/Ctrl + K</span>

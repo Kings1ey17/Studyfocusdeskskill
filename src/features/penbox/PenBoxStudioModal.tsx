@@ -129,7 +129,7 @@ export function PenBoxStudioContent({
 }
 
 export function PenBoxStudioModal() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const penBoxModalOpen = useWorkspaceStore((s) => s.penBoxModalOpen);
   const closePenBoxStudio = useWorkspaceStore((s) => s.closePenBoxStudio);
 
@@ -148,9 +148,7 @@ export function PenBoxStudioModal() {
         >
           <Dialog.Title className="sr-only">{t.penbox.title}</Dialog.Title>
           <Dialog.Description id="penbox-modal-desc" className="sr-only">
-            {isZh
-              ? '笔盒灵感工作室，包含思维导图、自由绘图与 Markdown 学习笔记。'
-              : 'Pen Box Creative Studio with Mind Map, Whiteboard, and Markdown Notes.'}
+            笔盒灵感工作室，包含思维导图、自由绘图与 Markdown 学习笔记。
           </Dialog.Description>
 
           <LiquidGlassSurface

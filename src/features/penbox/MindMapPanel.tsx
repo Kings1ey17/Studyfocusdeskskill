@@ -333,16 +333,15 @@ function sanitizeFilename(name: string, ext: string): string {
 }
 
 function MindMapCanvasInner() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const { fitView } = useReactFlow<MindMapFlowNode, MindMapFlowEdge>();
   const mindMaps = useWorkspaceStore((s) => s.mindMaps);
   const studyFolders = useWorkspaceStore((s) => s.studyFolders);
-  const glassTone = useWorkspaceStore((s) => s.settings.glassTone);
   const upsertMindMap = useWorkspaceStore((s) => s.upsertMindMap);
   const deleteMindMap = useWorkspaceStore((s) => s.deleteMindMap);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
-  const isLight = glassTone === 'warm-mist';
+  const isLight = false;
 
   const [activeDocId, setActiveDocId] = useState<string>(() => mindMaps[0]?.id ?? '');
   const activeDoc = useMemo(
@@ -495,7 +494,7 @@ function MindMapCanvasInner() {
           y: parentNode.position.y + yOffset,
         },
         data: {
-          label: isZh ? '新主题' : 'New Topic',
+          label: '新主题',
           color: accent,
           isRoot: false,
         },
@@ -518,7 +517,7 @@ function MindMapCanvasInner() {
       persistImmediate(nextNodes, nextEdges);
       setEditingNodeId(newId);
     },
-    [isZh, persistImmediate]
+    [persistImmediate]
   );
 
   const addSiblingToNode = useCallback(
@@ -594,14 +593,14 @@ function MindMapCanvasInner() {
   function handleCreateDoc() {
     const newDoc: PenBoxMindMapDoc = {
       id: makeId('mm'),
-      title: isZh ? '未命名思维导图' : 'Untitled Mind Map',
+      title: '未命名思维导图',
       updatedAt: new Date().toISOString(),
       nodes: [
         {
           id: 'root',
           position: { x: 80, y: 180 },
           data: {
-            label: isZh ? '中心主题' : 'Central Idea',
+            label: '中心主题',
             color: NODE_ACCENT_COLORS[0],
             isRoot: true,
           },
@@ -611,7 +610,7 @@ function MindMapCanvasInner() {
     };
     upsertMindMap(newDoc);
     setActiveDocId(newDoc.id);
-    pushToast(isZh ? '已新建思维导图' : 'New mind map created', 'success');
+    pushToast('已新建思维导图', 'success');
   }
 
   function handleAutoLayout() {
@@ -622,7 +621,7 @@ function MindMapCanvasInner() {
     requestAnimationFrame(() => {
       fitView({ padding: 0.22, duration: 220 });
     });
-    pushToast(isZh ? '已自动水平排布' : 'Auto layout applied', 'info');
+    pushToast('已自动水平排布', 'info');
   }
 
   function handleChangeSelectedColor(hex: string) {
@@ -655,16 +654,12 @@ function MindMapCanvasInner() {
       );
       pushToast(
         result.simulated
-          ? isZh
-            ? `已下载 ${filename}`
-            : `Downloaded ${filename}`
-          : isZh
-            ? `已保存至 ${result.savedPath}`
-            : `Saved to ${result.savedPath}`,
+          ? `已下载 ${filename}`
+          : `已保存至 ${result.savedPath}`,
         'success'
       );
     } catch {
-      pushToast(isZh ? '导出失败' : 'Export failed', 'warning');
+      pushToast('导出失败', 'warning');
     }
   }
 
@@ -687,7 +682,7 @@ function MindMapCanvasInner() {
             <select
               value={activeDoc?.id ?? ''}
               onChange={(e) => setActiveDocId(e.target.value)}
-              aria-label={isZh ? '选择思维导图文档' : 'Select mind map document'}
+              aria-label={'选择思维导图文档'}
               className="h-8 max-w-[180px] rounded-xl border border-[var(--glass-border-subtle)] bg-black/20 px-2.5 text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
             >
               {mindMaps.map((doc) => (
@@ -705,14 +700,14 @@ function MindMapCanvasInner() {
               onChange={(e) =>
                 persistImmediate(nodesRef.current, edgesRef.current, e.target.value)
               }
-              aria-label={isZh ? '思维导图标题' : 'Mind map title'}
+              aria-label={'思维导图标题'}
               className="h-8 w-40 rounded-xl border border-transparent bg-black/10 px-2.5 text-xs font-medium text-[var(--glass-text)] hover:border-[var(--glass-border-subtle)] focus:border-[var(--scene-accent)] focus:outline-none"
             />
           )}
 
           <GlassButton size="sm" variant="accent" onClick={handleCreateDoc} className="h-8">
             <Plus className="size-3.5" />
-            {isZh ? '新建导图' : 'New Map'}
+            {'新建导图'}
           </GlassButton>
 
           {activeDoc && (
@@ -720,7 +715,7 @@ function MindMapCanvasInner() {
               size="sm"
               variant="ghost"
               onClick={() => setConfirmDeleteOpen(true)}
-              aria-label={isZh ? '删除当前导图' : 'Delete mind map'}
+              aria-label={'删除当前导图'}
               className="h-8 px-2 text-rose-300 hover:bg-rose-500/15 hover:text-rose-200"
             >
               <Trash2 className="size-3.5" />
@@ -738,7 +733,7 @@ function MindMapCanvasInner() {
                   type="button"
                   disabled={!selectedNode}
                   onClick={() => handleChangeSelectedColor(hex)}
-                  aria-label={isZh ? `设置节点颜色 ${hex}` : `Set node color ${hex}`}
+                  aria-label={`设置节点颜色 ${hex}`}
                   className={cn(
                     'size-4 rounded-full border transition-transform duration-150 disabled:opacity-35',
                     selectedNode?.data.color === hex
@@ -758,7 +753,7 @@ function MindMapCanvasInner() {
               className="h-8"
             >
               <GitFork className="size-3.5" />
-              <span className="hidden sm:inline">{isZh ? '子节点' : 'Child'}</span>
+              <span className="hidden sm:inline">{'子节点'}</span>
             </GlassButton>
 
             <GlassButton size="sm" variant="default" onClick={handleAutoLayout} className="h-8">
@@ -780,11 +775,11 @@ function MindMapCanvasInner() {
           <div className="flex h-full min-h-[400px] flex-col items-center justify-center gap-3 bg-[var(--glass-input-bg)] p-8 text-center">
             <GitFork className="size-10 text-[var(--glass-text-muted)] opacity-70" />
             <p className="text-sm text-[var(--glass-text-secondary)]">
-              {isZh ? '还没有思维导图文档，新建一张开始整理知识。' : 'No mind maps yet. Create one to organize your ideas.'}
+              {'还没有思维导图文档，新建一张开始整理知识。'}
             </p>
             <GlassButton variant="accent" size="sm" onClick={handleCreateDoc}>
               <Plus className="size-4" />
-              {isZh ? '新建导图' : 'New Mind Map'}
+              {'新建导图'}
             </GlassButton>
           </div>
         ) : (
@@ -830,13 +825,11 @@ function MindMapCanvasInner() {
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-modal w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 outline-none">
             <LiquidGlassSurface variant="elevated" className="rounded-2xl p-6">
               <AlertDialog.Title className="text-balance text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '确认删除该思维导图？' : 'Delete this mind map?'}
+                {'确认删除该思维导图？'}
               </AlertDialog.Title>
               <AlertDialog.Description className="mt-2 text-pretty text-sm text-[var(--glass-text-secondary)]">
                 {activeDoc
-                  ? isZh
-                    ? `「${activeDoc.title}」及其所有节点将被永久移除。`
-                    : `"${activeDoc.title}" and all its nodes will be deleted.`
+                  ? `「${activeDoc.title}」及其所有节点将被永久移除。`
                   : ''}
               </AlertDialog.Description>
               <div className="mt-6 flex items-center justify-end gap-2.5">
@@ -855,7 +848,7 @@ function MindMapCanvasInner() {
                       deleteMindMap(id);
                       const next = mindMaps.find((m) => m.id !== id);
                       setActiveDocId(next?.id ?? '');
-                      pushToast(isZh ? '已删除思维导图' : 'Mind map deleted', 'info');
+                      pushToast('已删除思维导图', 'info');
                     }}
                   >
                     {t.common.delete}

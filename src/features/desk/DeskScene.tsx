@@ -2,15 +2,18 @@ import React from 'react';
 import {
   Armchair,
   Command,
-  Droplets,
   Eye,
   Image as ImageIcon,
+  LayoutGrid,
   Waves,
 } from 'lucide-react';
-import { WALLPAPER_PRESETS, type DeskSurfaceStyle } from '../../types/workspace';
+import {
+  WALLPAPER_PRESETS,
+  type DeskMatStyle,
+  type DeskSurfaceStyle,
+} from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { useI18n } from '../../i18n/useI18n';
-import { playWaterDropletChime } from '../../lib/chime';
 import { cn } from '../../lib/cn';
 import { WindowBackdrop } from './WindowBackdrop';
 import { DeskComputer } from './DeskComputer';
@@ -21,7 +24,7 @@ import { DeskDecorLayer } from './DeskDecorLayer';
 
 export interface DeskSceneProps {
   centerClock: React.ReactNode;
-  topBarExtras?: React.ReactNode;
+  contentPaddingClass?: string;
   className?: string;
 }
 
@@ -36,63 +39,82 @@ const DESK_SURFACE_PHOTOS: Record<
 > = {
   'light-oak': {
     photo: '/desks/desk_oak.jpg',
-    edgeColor: '#7a5c3d',
-    lipHighlight: 'rgba(255, 245, 228, 0.55)',
-    tintOverlay: 'rgba(18, 12, 6, 0.08)',
+    edgeColor: '#694e33',
+    lipHighlight: 'rgba(255, 245, 228, 0.48)',
+    tintOverlay: 'rgba(18, 12, 6, 0.12)',
   },
   walnut: {
     photo: '/desks/desk_walnut.jpg',
-    edgeColor: '#2d1c11',
-    lipHighlight: 'rgba(235, 206, 178, 0.25)',
-    tintOverlay: 'rgba(8, 5, 3, 0.14)',
+    edgeColor: '#1f130b',
+    lipHighlight: 'rgba(235, 206, 178, 0.24)',
+    tintOverlay: 'rgba(8, 5, 3, 0.20)',
   },
   'cream-stone': {
     photo: '/desks/desk_stone.jpg',
-    edgeColor: '#998f7e',
-    lipHighlight: 'rgba(255, 252, 246, 0.72)',
-    tintOverlay: 'rgba(18, 14, 10, 0.06)',
+    edgeColor: '#8c8272',
+    lipHighlight: 'rgba(255, 252, 246, 0.62)',
+    tintOverlay: 'rgba(18, 14, 10, 0.10)',
   },
   'matte-white': {
     photo: '/desks/desk_matte.jpg',
-    edgeColor: '#a7aeb8',
-    lipHighlight: 'rgba(255, 255, 255, 0.90)',
-    tintOverlay: 'rgba(12, 16, 22, 0.05)',
+    edgeColor: '#98a0aa',
+    lipHighlight: 'rgba(255, 255, 255, 0.85)',
+    tintOverlay: 'rgba(12, 16, 22, 0.08)',
+  },
+};
+
+const DESK_MAT_STYLES: Record<
+  Exclude<DeskMatStyle, 'none'>,
+  {
+    photo: string;
+    borderColor: string;
+    innerSheen: string;
+  }
+> = {
+  'wool-felt': {
+    photo: '/desks/felt_mat.jpg',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    innerSheen: 'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(16,18,22,0.10) 100%)',
+  },
+  'charcoal-leather': {
+    photo: '/desks/leather_mat.jpg',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    innerSheen: 'linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.22) 100%)',
   },
 };
 
 /**
- * Architectural Study Desk Scene uniting the unobstructed scenic nature window,
- * floating Liquid Glass top-right utility pills, centered Apple Tahoe Frosted Focus Clock,
- * and a photorealistic perspective tabletop housing grounded interactive study tools.
+ * Photorealistic 1:1 Study Desk Stage.
+ * - Tabletop and window frame span full viewport width seamlessly behind the fading floating sidebar.
+ * - Foreground clock, desk mat, computer, and props share `contentPaddingClass` so central axis shifts 0px.
  */
-export function DeskScene({ centerClock, topBarExtras, className }: DeskSceneProps) {
+export function DeskScene({ centerClock, contentPaddingClass, className }: DeskSceneProps) {
   const furniture = useWorkspaceStore((s) => s.furniture);
   const enabledExtensions = useWorkspaceStore((s) => s.enabledExtensions);
   const hydration = useWorkspaceStore((s) => s.hydration);
-  const soundscape = useWorkspaceStore((s) => s.soundscape);
   const focusModes = useWorkspaceStore((s) => s.focusModes);
   const timer = useWorkspaceStore((s) => s.timer);
-  const settings = useWorkspaceStore((s) => s.settings);
+  const soundscape = useWorkspaceStore((s) => s.soundscape);
+  const isRunning = timer.isRunning;
 
   const setWallpaper = useWorkspaceStore((s) => s.setWallpaper);
   const setFurnitureDrawerOpen = useWorkspaceStore((s) => s.setFurnitureDrawerOpen);
   const setMixerOpen = useWorkspaceStore((s) => s.setMixerOpen);
   const setCommandPaletteOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
-  const drinkWater = useWorkspaceStore((s) => s.drinkWater);
+  const setGlassBoardOpen = useWorkspaceStore((s) => s.setGlassBoardOpen);
   const resetEyeBreak = useWorkspaceStore((s) => s.resetEyeBreak);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
 
-  const activeMode = focusModes.find((m) => m.id === timer.activeFocusModeId);
-  const hydrationPaused = activeMode?.hydrationAlertMode === 'paused' && timer.isRunning;
-
-  const isHydrationEnabled = Boolean(enabledExtensions['hydration-guard']);
   const isFurnitureEnabled = Boolean(enabledExtensions['furniture-studio']);
   const isSoundEnabled = Boolean(enabledExtensions['ambient-soundscape']);
   const isCommandEnabled = Boolean(enabledExtensions['command-palette']);
+  const isHydrationEnabled = Boolean(enabledExtensions['hydration-guard']);
 
-  const isReminderDue = isHydrationEnabled && hydration.reminderDue && !hydrationPaused;
-  const isEyeBreakDue = isHydrationEnabled && hydration.eyeBreakDue && !hydrationPaused;
+  const activeMode = focusModes.find((m) => m.id === timer.activeFocusModeId);
+  const hydrationPaused = activeMode?.hydrationAlertMode === 'paused' && isRunning;
+  const showEyeCarePill =
+    isHydrationEnabled && hydration.eyeCare202020Enabled && hydration.eyeBreakDue && !hydrationPaused;
 
   const isSoundPlaying =
     isSoundEnabled &&
@@ -100,210 +122,277 @@ export function DeskScene({ centerClock, topBarExtras, className }: DeskScenePro
     Object.values(soundscape.channels).some((ch) => ch.enabled && ch.volume > 0);
 
   const isLampOn = furniture.decorItems.some(
-    (item) => item.type === 'lamp' && item.enabled && item.active
+    (item) => item.type === 'lamp' && item.enabled && item.active !== false
   );
 
-  const surface = DESK_SURFACE_PHOTOS[furniture.deskSurface] ?? DESK_SURFACE_PHOTOS['light-oak'];
+  const surface = DESK_SURFACE_PHOTOS[furniture.deskSurface] ?? DESK_SURFACE_PHOTOS.walnut;
+  const matStyle =
+    furniture.deskMatStyle !== 'none'
+      ? DESK_MAT_STYLES[furniture.deskMatStyle]
+      : null;
 
   const handleCycleWallpaper = () => {
     const idx = WALLPAPER_PRESETS.findIndex((p) => p.id === furniture.wallpaperId);
     const next = WALLPAPER_PRESETS[(idx + 1) % WALLPAPER_PRESETS.length];
     setWallpaper(next.id);
-    pushToast(`${isZh ? '已切换窗景：' : 'View: '}${isZh ? next.nameZh : next.nameEn}`, 'info');
+    pushToast(`已切换窗景：${next.nameZh}`, 'info');
   };
 
-  const handleQuickSip = () => {
-    if (
-      settings.soundEffectsEnabled &&
-      hydration.soundEnabled &&
-      activeMode?.hydrationAlertMode === 'full'
-    ) {
-      playWaterDropletChime();
-    }
-    drinkWater();
-    const nextCups = hydration.todayCups + 1;
-    pushToast(`${t.desk.sipToast} · ${nextCups}/${hydration.dailyGoalCups}`, 'success');
-  };
-
-  const handleDismissEyeBreak = () => {
+  const handleEyeBreakDone = () => {
     resetEyeBreak();
     pushToast(t.desk.eyeBreakDone, 'success');
   };
 
   return (
-    <div className={cn('relative flex h-full w-full flex-col overflow-hidden', className)}>
-      {/* Architectural Window Framing & Sunlight */}
+    <div
+      data-lamp-on={isLampOn ? 'true' : 'false'}
+      className={cn('relative flex h-full w-full flex-col overflow-hidden', className)}
+    >
       <WindowBackdrop />
 
-      {/* Top-Right Floating Liquid Glass Utility Pills */}
-      <header className="relative z-clock flex shrink-0 items-center justify-end gap-2 px-5 pt-4">
-        {isEyeBreakDue && (
-          <button
-            type="button"
-            onClick={handleDismissEyeBreak}
-            className="lg-surface lg-clear lg-interactive anim-glass-enter inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--glass-text)]"
-          >
-            <Eye className="size-3.5 text-emerald-300" aria-hidden="true" />
-            <span>{t.desk.eyeBreakTitle}</span>
-          </button>
+      {/* Single Minimalist Top-Right GlassBoard Smoked Capsule */}
+      <header
+        className={cn(
+          'relative z-clock flex h-[54px] shrink-0 items-center justify-end gap-2 px-5 pt-3',
+          contentPaddingClass
         )}
-
-        <button
-          type="button"
-          onClick={handleCycleWallpaper}
-          aria-label={t.desk.wallpaperQuick}
-          className="lg-surface lg-clear lg-interactive inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--glass-text)]"
+      >
+        <div
+          className={cn(
+            'lg-surface lg-clear inline-flex items-center gap-0.5 rounded-full p-1 transition-opacity duration-200 ease-out',
+            isRunning && 'opacity-0 hover:opacity-100 focus-within:opacity-100'
+          )}
         >
-          <ImageIcon className="size-3.5 opacity-85" aria-hidden="true" />
-          <span className="hidden sm:inline">{t.desk.wallpaperQuick}</span>
-        </button>
+          {showEyeCarePill && (
+            <>
+              <button
+                type="button"
+                onClick={handleEyeBreakDone}
+                aria-label="完成远眺 20 秒护眼"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-500/18 px-2.5 text-[11px] font-medium text-emerald-200 transition-[transform,background-color] duration-150 ease-out hover:bg-emerald-500/28 active:scale-[0.98]"
+              >
+                <Eye className="size-3.5" aria-hidden="true" />
+                <span>远眺 20 秒</span>
+              </button>
+              <span className="mx-0.5 h-3.5 w-px bg-white/14" aria-hidden="true" />
+            </>
+          )}
 
-        {isSoundEnabled && (
           <button
             type="button"
-            data-mixer-trigger="true"
-            onClick={() => setMixerOpen(true)}
-            aria-label={t.desk.mixerBtn}
-            className={cn(
-              'lg-surface lg-clear lg-interactive inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--glass-text)]',
-              isSoundPlaying && 'ring-1 ring-emerald-400/50'
-            )}
+            onClick={handleCycleWallpaper}
+            aria-label={t.desk.wallpaperQuick}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.98]"
           >
-            <Waves
-              className={cn('size-3.5', isSoundPlaying ? 'text-emerald-300' : 'opacity-85')}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">{t.desk.mixerBtn}</span>
+            <ImageIcon className="size-3.5" aria-hidden="true" />
+            <span className="hidden lg:inline">{t.desk.wallpaperQuick}</span>
           </button>
-        )}
 
-        {isHydrationEnabled && (
+          {isSoundEnabled && (
+            <button
+              type="button"
+              data-mixer-trigger="true"
+              onClick={() => setMixerOpen(true)}
+              aria-label={t.desk.mixerBtn}
+              className={cn(
+                'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-[transform,background-color,color] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.98]',
+                isSoundPlaying
+                  ? 'bg-emerald-500/18 text-emerald-200'
+                  : 'text-[var(--glass-text-secondary)]'
+              )}
+            >
+              <Waves className="size-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">{t.desk.mixerBtn}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={handleQuickSip}
-            aria-label={`${t.desk.hydrationLabel} ${hydration.todayCups}/${hydration.dailyGoalCups}`}
-            className={cn(
-              'lg-surface lg-clear lg-interactive font-numeric inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--glass-text)]',
-              isReminderDue && 'ring-1 ring-sky-300/75'
-            )}
+            onClick={() => setGlassBoardOpen(true)}
+            aria-label={t.desk.glassBoardBtn}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.98]"
           >
-            <Droplets
-              className={cn('size-3.5', isReminderDue ? 'text-sky-300' : 'opacity-85')}
-              aria-hidden="true"
-            />
-            <span>
-              {hydration.todayCups}/{hydration.dailyGoalCups}
-            </span>
+            <LayoutGrid className="size-3.5" aria-hidden="true" />
+            <span className="hidden lg:inline">{t.desk.glassBoardBtn}</span>
           </button>
-        )}
 
-        {isFurnitureEnabled && (
-          <button
-            type="button"
-            onClick={() => setFurnitureDrawerOpen(true)}
-            aria-label={t.desk.furnitureBtn}
-            className="lg-surface lg-clear lg-interactive inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--glass-text)]"
-          >
-            <Armchair className="size-3.5 opacity-85" aria-hidden="true" />
-            <span className="hidden sm:inline">{t.desk.furnitureBtn}</span>
-          </button>
-        )}
+          {isFurnitureEnabled && (
+            <button
+              type="button"
+              onClick={() => setFurnitureDrawerOpen(true)}
+              aria-label={t.desk.furnitureBtn}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.98]"
+            >
+              <Armchair className="size-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">{t.desk.furnitureBtn}</span>
+            </button>
+          )}
 
-        {isCommandEnabled && (
-          <button
-            type="button"
-            onClick={() => setCommandPaletteOpen(true)}
-            aria-label={t.desk.commandBtn}
-            className="lg-surface lg-clear lg-interactive font-numeric inline-flex h-9 items-center gap-1 rounded-full px-3 text-xs font-medium text-[var(--glass-text)]"
-          >
-            <Command className="size-3.5 opacity-85" aria-hidden="true" />
-            <span>K</span>
-          </button>
-        )}
-
-        {topBarExtras}
+          {isCommandEnabled && (
+            <>
+              <span className="mx-0.5 h-3.5 w-px bg-white/14" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setCommandPaletteOpen(true)}
+                aria-label={t.desk.commandBtn}
+                className="font-numeric inline-flex h-7 items-center gap-0.5 rounded-full px-2 text-[11px] font-medium text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.98]"
+              >
+                <Command className="size-3" aria-hidden="true" />
+                <span>K</span>
+              </button>
+            </>
+          )}
+        </div>
       </header>
 
-      {/* Upper Scenic Window Stage — Centerpiece Frosted Focus Clock with generous negative space */}
-      <div className="relative z-clock flex min-h-0 flex-1 items-center justify-center px-4 pb-3">
+      {/* Upper Scenic Window Stage — Centered Smoked Frosted Focus Clock */}
+      <div
+        className={cn(
+          'relative z-clock flex min-h-0 flex-1 items-center justify-center px-4 pb-2',
+          contentPaddingClass
+        )}
+      >
         {centerClock}
       </div>
 
-      {/* Photorealistic 2.5D Perspective Architectural Tabletop */}
+      {/* Full-Bleed Photorealistic 2.5D Architectural Tabletop */}
       <section
-        aria-label={isZh ? '学习书桌台面' : 'Study Desk Surface'}
-        className="relative z-desk h-[232px] w-full shrink-0"
+        aria-label="学习书桌台面"
+        className="relative z-desk w-full shrink-0"
+        style={{ height: 'var(--desk-height)' }}
       >
-        {/* Recessed architectural window sill shadow separating outdoors from the tabletop */}
+        {/* Window sill ambient occlusion separating window glass from tabletop */}
         <div
-          className="pointer-events-none absolute inset-x-0 -top-2.5 h-3"
+          className="pointer-events-none absolute inset-x-0 -top-3.5 h-4"
           style={{
-            background: 'linear-gradient(180deg, rgba(8,10,14,0) 0%, rgba(8,10,14,0.48) 100%)',
+            background: 'linear-gradient(180deg, rgba(6,8,12,0) 0%, rgba(6,8,12,0.58) 100%)',
           }}
           aria-hidden="true"
         />
 
-        {/* Real Photographic Tabletop Surface (Light Oak / Dark Walnut / Travertine / Matte White) */}
-        <div className="absolute inset-0 overflow-hidden">
+        {/* Real photographic tabletop material spanning full width behind sidebar */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           <img
             src={surface.photo}
             alt=""
-            aria-hidden="true"
             draggable={false}
             className="h-full w-full object-cover object-top"
           />
 
-          {/* Subtle scene-adaptive daylight bounce & depth gradient across the wood/stone */}
           <div
-            className="pointer-events-none absolute inset-0"
+            className="absolute inset-0"
             style={{
-              background: `linear-gradient(180deg, rgba(255,255,255,0.16) 0%, ${surface.tintOverlay} 35%, rgba(8,10,14,0.22) 100%)`,
+              background: `linear-gradient(180deg, rgba(255,255,255,0.14) 0%, ${surface.tintOverlay} 32%, rgba(6,8,12,0.34) 100%)`,
             }}
           />
 
-          {/* Warm brass desk lamp ambient light wash on left tabletop when lamp is lit */}
-          {isLampOn && (
-            <div
-              className="pointer-events-none absolute inset-y-0 left-0 w-[44%] transition-opacity duration-200 ease-out"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 18% 58%, rgba(255, 214, 140, 0.34) 0%, rgba(255, 198, 118, 0.12) 48%, transparent 74%)',
-              }}
-            />
-          )}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 68% 45% at 50% 8%, rgba(255,255,255,0.10) 0%, transparent 70%)',
+            }}
+          />
+
+          {/* Warm 3200K Architect Lamp Ambient Pool — seamless full-bleed falloff (zero vertical clip at x=240px) */}
+          <div
+            className={cn(
+              'absolute inset-0 transition-opacity duration-200 ease-out',
+              isLampOn ? 'opacity-100' : 'opacity-0'
+            )}
+            style={{
+              background:
+                'radial-gradient(ellipse 36% 78% at 24% 48%, rgba(255, 206, 128, 0.34) 0%, rgba(255, 190, 102, 0.14) 45%, transparent 78%)',
+              mixBlendMode: 'screen',
+            }}
+          />
 
           {/* Crisp specular back-edge chamfer line */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+            className="absolute inset-x-0 top-0 h-[1.5px]"
             style={{ background: surface.lipHighlight }}
           />
-          {/* Grounded front tabletop edge lip */}
+
+          {/* Grounded front edge bevel lip */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-2.5"
+            className="absolute inset-x-0 bottom-0 h-2.5"
             style={{
-              background: `linear-gradient(180deg, transparent 0%, ${surface.edgeColor}cc 100%)`,
+              background: `linear-gradient(180deg, transparent 0%, ${surface.edgeColor}e0 100%)`,
             }}
           />
         </div>
 
-        {/* Grounded Interactive Desk Props Layout — 3 harmoniously balanced architectural zones */}
-        <div className="relative mx-auto flex h-full w-full max-w-[1260px] items-end justify-between gap-4 px-7 pb-5">
-          {/* Left Zone: Articulated Lamp / Plant / Books + Cohesive 3-City World Clock Dock */}
-          <div className="flex min-w-0 flex-1 flex-col items-start justify-end gap-2.5">
-            <WorldClocksRow />
-            <DeskDecorLayer side="left" className="items-end gap-3.5" />
+        {/* Centered 2.5D Perspective Desk Mat aligned with clock-computer axis */}
+        {matStyle && (
+          <div
+            className={cn(
+              'pointer-events-none absolute inset-0 flex items-end justify-center pb-1',
+              contentPaddingClass
+            )}
+            style={{ perspective: '720px' }}
+            aria-hidden="true"
+          >
+            <div
+              className="relative h-[71%] w-[min(624px,59%)] origin-bottom overflow-hidden rounded-[12px]"
+              style={{
+                transform: 'rotateX(22deg)',
+                border: `1px solid ${matStyle.borderColor}`,
+                borderBottom: '3px solid rgba(10, 12, 16, 0.55)',
+                boxShadow:
+                  '0 18px 34px -14px rgba(0,0,0,0.72), 0 4px 10px -2px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.20)',
+              }}
+            >
+              <img
+                src={matStyle.photo}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-cover opacity-95"
+              />
+              {/* Subtle woven stitched edge inset */}
+              <div className="absolute inset-[5px] rounded-[8px] border border-dashed border-white/14" />
+              <div className="absolute inset-0" style={{ background: matStyle.innerSheen }} />
+              {/* Monitor light bar downward illumination pool */}
+              <div
+                className="absolute inset-x-[10%] top-0 h-[86%]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 14%, rgba(255,244,224,0.34) 0%, rgba(255,238,210,0.10) 52%, transparent 80%)',
+                }}
+              />
+              {/* Warm left lamp graze along left side of mat */}
+              {isLampOn && (
+                <div
+                  className="absolute inset-y-0 left-0 w-[40%]"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 0% 50%, rgba(255,210,136,0.24) 0%, transparent 72%)',
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 3-Zone Balanced Desk Props — Center column locked vertically under FrostedFocusClock */}
+        <div
+          className={cn(
+            'relative flex h-full w-full items-end justify-between pb-4 [@media(max-height:800px)]:pb-3',
+            contentPaddingClass
+          )}
+        >
+          <div className="flex min-w-0 flex-1 flex-col items-start justify-end gap-2.5 pl-6 pr-3 [@media(max-height:800px)]:pl-4">
+            <WorldClocksRow isLampOn={isLampOn} />
+            <DeskDecorLayer side="left" isLampOn={isLampOn} className="items-end gap-3.5 [@media(max-height:800px)]:gap-2" />
           </div>
 
-          {/* Center Zone: Precision CNC Studio Computer showing live local time */}
           <div className="flex shrink-0 flex-col items-center justify-end pb-0.5">
-            <DeskComputer />
+            <DeskComputer isLampOn={isLampOn} />
           </div>
 
-          {/* Right Zone: Architectural Pen Box + Optical Water Cup + Right Studio Decor */}
-          <div className="flex min-w-0 flex-1 items-end justify-end gap-5">
-            <PenBoxProp />
-            <WaterCup />
-            <DeskDecorLayer side="right" className="hidden items-end gap-4 xl:flex" />
+          <div className="flex min-w-0 flex-1 items-end justify-end gap-4 pl-3 pr-6 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:pr-4">
+            <PenBoxProp isLampOn={isLampOn} />
+            <WaterCup isLampOn={isLampOn} />
+            <DeskDecorLayer side="right" isLampOn={isLampOn} className="hidden items-end gap-3.5 xl:flex" />
           </div>
         </div>
       </section>

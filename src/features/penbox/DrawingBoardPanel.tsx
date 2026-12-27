@@ -30,7 +30,6 @@ type ExcalidrawInitialData = Exclude<
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
-  isZh: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -54,7 +53,7 @@ class ExcalidrawErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorB
         <div className="flex h-full min-h-[420px] w-full flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-8 text-center">
           <AlertTriangle className="size-9 text-amber-300" />
           <p className="text-sm font-semibold text-[var(--glass-text)]">
-            {this.props.isZh ? '绘图画板加载遇到问题' : 'Whiteboard canvas failed to initialize'}
+            {'绘图画板加载遇到问题'}
           </p>
           <p className="max-w-md text-pretty text-xs text-[var(--glass-text-secondary)]">
             {this.state.errorMessage}
@@ -65,7 +64,7 @@ class ExcalidrawErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorB
             onClick={() => this.setState({ hasError: false, errorMessage: '' })}
           >
             <RotateCcw className="size-3.5" />
-            {this.props.isZh ? '重新加载画板' : 'Reload whiteboard'}
+            {'重新加载画板'}
           </GlassButton>
         </div>
       );
@@ -102,15 +101,14 @@ function computeSceneSignature(
 }
 
 export function DrawingBoardPanel() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const drawings = useWorkspaceStore((s) => s.drawings);
   const studyFolders = useWorkspaceStore((s) => s.studyFolders);
-  const glassTone = useWorkspaceStore((s) => s.settings.glassTone);
   const upsertDrawing = useWorkspaceStore((s) => s.upsertDrawing);
   const deleteDrawing = useWorkspaceStore((s) => s.deleteDrawing);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
-  const excalidrawTheme: 'light' | 'dark' = glassTone === 'warm-mist' ? 'light' : 'dark';
+  const excalidrawTheme: 'light' | 'dark' = 'dark';
 
   const [activeDocId, setActiveDocId] = useState<string>(() => drawings[0]?.id ?? '');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -206,14 +204,14 @@ export function DrawingBoardPanel() {
   function handleCreateBoard() {
     const doc: PenBoxDrawingDoc = {
       id: makeId('draw'),
-      title: isZh ? '新绘图画板' : 'New Whiteboard',
+      title: '新绘图画板',
       updatedAt: new Date().toISOString(),
       elements: [],
       appState: {},
     };
     upsertDrawing(doc);
     setActiveDocId(doc.id);
-    pushToast(isZh ? '已新建画板' : 'New board created', 'success');
+    pushToast('已新建画板', 'success');
   }
 
   function handleRenameBoard(title: string) {
@@ -252,16 +250,12 @@ export function DrawingBoardPanel() {
       );
       pushToast(
         result.simulated
-          ? isZh
-            ? `已下载 ${filename}`
-            : `Downloaded ${filename}`
-          : isZh
-            ? `已保存至 ${result.savedPath}`
-            : `Saved to ${result.savedPath}`,
+          ? `已下载 ${filename}`
+          : `已保存至 ${result.savedPath}`,
         'success'
       );
     } catch {
-      pushToast(isZh ? '导出 JSON 失败' : 'JSON export failed', 'warning');
+      pushToast('导出 JSON 失败', 'warning');
     }
   }
 
@@ -274,7 +268,7 @@ export function DrawingBoardPanel() {
     const nonDeleted = getNonDeletedElements(rawElements);
     if (nonDeleted.length === 0) {
       pushToast(
-        isZh ? '画板暂无内容，先画几笔再导出 SVG 吧' : 'Draw something first before exporting SVG',
+        '画板暂无内容，先画几笔再导出 SVG 吧',
         'info'
       );
       return;
@@ -303,17 +297,13 @@ export function DrawingBoardPanel() {
       );
       pushToast(
         result.simulated
-          ? isZh
-            ? `已下载 ${filename}`
-            : `Downloaded ${filename}`
-          : isZh
-            ? `已保存至 ${result.savedPath}`
-            : `Saved to ${result.savedPath}`,
+          ? `已下载 ${filename}`
+          : `已保存至 ${result.savedPath}`,
         'success'
       );
     } catch {
       pushToast(
-        isZh ? '当前环境无法导出 SVG，请尝试导出 JSON' : 'SVG export unavailable — try JSON export',
+        '当前环境无法导出 SVG，请尝试导出 JSON',
         'warning'
       );
     }
@@ -328,7 +318,7 @@ export function DrawingBoardPanel() {
             <select
               value={activeDoc?.id ?? ''}
               onChange={(e) => setActiveDocId(e.target.value)}
-              aria-label={isZh ? '选择绘图画板' : 'Select whiteboard'}
+              aria-label={'选择绘图画板'}
               className="h-8 max-w-[180px] rounded-xl border border-[var(--glass-border-subtle)] bg-black/20 px-2.5 text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
             >
               {drawings.map((doc) => (
@@ -344,14 +334,14 @@ export function DrawingBoardPanel() {
               type="text"
               value={activeDoc.title}
               onChange={(e) => handleRenameBoard(e.target.value)}
-              aria-label={isZh ? '画板标题' : 'Whiteboard title'}
+              aria-label={'画板标题'}
               className="h-8 w-40 rounded-xl border border-transparent bg-black/10 px-2.5 text-xs font-medium text-[var(--glass-text)] hover:border-[var(--glass-border-subtle)] focus:border-[var(--scene-accent)] focus:outline-none"
             />
           )}
 
           <GlassButton size="sm" variant="accent" onClick={handleCreateBoard} className="h-8">
             <Plus className="size-3.5" />
-            {isZh ? '新建画板' : 'New Board'}
+            {'新建画板'}
           </GlassButton>
 
           {activeDoc && (
@@ -359,7 +349,7 @@ export function DrawingBoardPanel() {
               size="sm"
               variant="ghost"
               onClick={() => setConfirmDeleteOpen(true)}
-              aria-label={isZh ? '删除当前画板' : 'Delete whiteboard'}
+              aria-label={'删除当前画板'}
               className="h-8 px-2 text-rose-300 hover:bg-rose-500/15 hover:text-rose-200"
             >
               <Trash2 className="size-3.5" />
@@ -387,20 +377,20 @@ export function DrawingBoardPanel() {
           <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-3 bg-[var(--glass-input-bg)] p-8 text-center">
             <PenTool className="size-10 text-[var(--glass-text-muted)] opacity-70" />
             <p className="text-sm text-[var(--glass-text-secondary)]">
-              {isZh ? '还没有自由绘图画板，新建一张开始草绘。' : 'No whiteboards yet. Create one to start sketching.'}
+              {'还没有自由绘图画板，新建一张开始草绘。'}
             </p>
             <GlassButton variant="accent" size="sm" onClick={handleCreateBoard}>
               <Plus className="size-4" />
-              {isZh ? '新建画板' : 'New Board'}
+              {'新建画板'}
             </GlassButton>
           </div>
         ) : (
-          <ExcalidrawErrorBoundary key={activeDoc.id} isZh={isZh}>
+          <ExcalidrawErrorBoundary key={activeDoc.id}>
             <div className="h-full min-h-[420px] w-full">
               <Excalidraw
                 key={activeDoc.id}
                 theme={excalidrawTheme}
-                langCode={isZh ? 'zh-CN' : 'en'}
+                langCode={'zh-CN'}
                 initialData={initialData}
                 onChange={handleChange}
                 UIOptions={{
@@ -423,13 +413,11 @@ export function DrawingBoardPanel() {
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-modal w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 outline-none">
             <LiquidGlassSurface variant="elevated" className="rounded-2xl p-6">
               <AlertDialog.Title className="text-balance text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '确认删除该画板？' : 'Delete this whiteboard?'}
+                {'确认删除该画板？'}
               </AlertDialog.Title>
               <AlertDialog.Description className="mt-2 text-pretty text-sm text-[var(--glass-text-secondary)]">
                 {activeDoc
-                  ? isZh
-                    ? `「${activeDoc.title}」的草图内容将被永久移除。`
-                    : `"${activeDoc.title}" will be permanently removed.`
+                  ? `「${activeDoc.title}」的草图内容将被永久移除。`
                   : ''}
               </AlertDialog.Description>
               <div className="mt-6 flex items-center justify-end gap-2.5">
@@ -448,7 +436,7 @@ export function DrawingBoardPanel() {
                       deleteDrawing(id);
                       const next = drawings.find((d) => d.id !== id);
                       setActiveDocId(next?.id ?? '');
-                      pushToast(isZh ? '已删除画板' : 'Whiteboard deleted', 'info');
+                      pushToast('已删除画板', 'info');
                     }}
                   >
                     {t.common.delete}

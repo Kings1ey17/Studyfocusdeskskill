@@ -20,9 +20,7 @@ export type SoundChannelId = 'rain' | 'wind' | 'fireplace' | 'cafe';
 export interface WallpaperPreset {
   id: Exclude<WallpaperId, 'custom'>;
   nameZh: string;
-  nameEn: string;
   subtitleZh: string;
-  subtitleEn: string;
   imagePath: string;
   tintCss: string;
   accentHex: string;
@@ -35,73 +33,64 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: 'alpine_morning',
     nameZh: '晨雾阿尔卑斯',
-    nameEn: 'Alpine Morning',
     subtitleZh: '雪山湖谷 · 金色晨曦',
-    subtitleEn: 'Glacial valley · soft sunrise',
     imagePath: '/wallpapers/alpine_morning.jpg',
     tintCss: 'rgba(244, 232, 210, 0.14)',
     accentHex: '#d9913b',
-    accentSoftCss: 'rgba(217, 145, 59, 0.20)',
-    scrimCss: 'rgba(15, 22, 30, 0.22)',
+    accentSoftCss: 'rgba(217, 145, 59, 0.22)',
+    scrimCss: 'rgba(12, 16, 22, 0.26)',
     defaultSoundPreset: 'wind',
   },
   {
     id: 'kyoto_rain',
     nameZh: '京都雨后竹庭',
-    nameEn: 'Kyoto Rain Garden',
     subtitleZh: '青苔竹径 · 细雨静思',
-    subtitleEn: 'Moss & bamboo · gentle rain',
     imagePath: '/wallpapers/kyoto_rain.jpg',
     tintCss: 'rgba(182, 214, 188, 0.12)',
-    accentHex: '#5fa378',
-    accentSoftCss: 'rgba(95, 163, 120, 0.20)',
-    scrimCss: 'rgba(12, 22, 16, 0.26)',
+    accentHex: '#63a87d',
+    accentSoftCss: 'rgba(99, 168, 125, 0.22)',
+    scrimCss: 'rgba(10, 16, 13, 0.26)',
     defaultSoundPreset: 'rain',
   },
   {
     id: 'coastal_sunset',
     nameZh: '落日海岸悬崖',
-    nameEn: 'Coastal Sunset',
     subtitleZh: '海平面夕照 · 温润琥珀',
-    subtitleEn: 'Golden cliffside · calm tide',
     imagePath: '/wallpapers/coastal_sunset.jpg',
     tintCss: 'rgba(245, 206, 174, 0.14)',
-    accentHex: '#de8352',
-    accentSoftCss: 'rgba(222, 131, 82, 0.20)',
-    scrimCss: 'rgba(28, 18, 14, 0.24)',
+    accentHex: '#e08959',
+    accentSoftCss: 'rgba(224, 137, 89, 0.22)',
+    scrimCss: 'rgba(20, 15, 13, 0.26)',
     defaultSoundPreset: 'fireplace',
   },
   {
     id: 'nordic_snow',
     nameZh: '北欧冬日雪林',
-    nameEn: 'Nordic Winter',
     subtitleZh: '蓝调松林 · 静谧霜雪',
-    subtitleEn: 'Blue-hour pines · fresh snow',
     imagePath: '/wallpapers/nordic_snow.jpg',
     tintCss: 'rgba(186, 206, 236, 0.13)',
-    accentHex: '#7da2d4',
-    accentSoftCss: 'rgba(125, 162, 212, 0.22)',
-    scrimCss: 'rgba(12, 18, 30, 0.28)',
+    accentHex: '#7fa4d6',
+    accentSoftCss: 'rgba(127, 164, 214, 0.22)',
+    scrimCss: 'rgba(11, 16, 24, 0.28)',
     defaultSoundPreset: 'fireplace',
   },
   {
     id: 'sakura_lake',
     nameZh: '暮春樱花湖畔',
-    nameEn: 'Sakura Lake',
     subtitleZh: '淡粉枝影 · 清透晨雾',
-    subtitleEn: 'Blossom canopy · lake mist',
     imagePath: '/wallpapers/sakura_lake.jpg',
     tintCss: 'rgba(232, 220, 224, 0.13)',
-    accentHex: '#c97e91',
-    accentSoftCss: 'rgba(201, 126, 145, 0.20)',
-    scrimCss: 'rgba(20, 24, 30, 0.24)',
+    accentHex: '#cc8296',
+    accentSoftCss: 'rgba(204, 130, 150, 0.22)',
+    scrimCss: 'rgba(16, 18, 24, 0.26)',
     defaultSoundPreset: 'cafe',
   },
 ];
 
 export type WindowFrameStyle = 'modern-black' | 'japanese-wood' | 'french-arch' | 'frameless';
 export type DeskSurfaceStyle = 'light-oak' | 'walnut' | 'cream-stone' | 'matte-white';
-export type ComputerStyle = 'silver-laptop' | 'studio-display' | 'retro-cream' | 'dual-monitor';
+export type DeskMatStyle = 'wool-felt' | 'charcoal-leather' | 'none';
+export type ComputerStyle = 'studio-display' | 'silver-laptop' | 'retro-cream' | 'dual-monitor';
 export type CupStyle = 'clear-glass' | 'ceramic-tea' | 'matte-thermos' | 'iced-matcha';
 export type PenBoxStyle = 'frosted-acrylic' | 'wood-drawer' | 'canvas-pouch' | 'brushed-aluminum';
 export type DeskDecorType = 'lamp' | 'plant' | 'vinyl' | 'books' | 'cat' | 'candle';
@@ -119,6 +108,7 @@ export interface FurnitureConfig {
   customWallpaperDataUrl: string | null;
   windowFrame: WindowFrameStyle;
   deskSurface: DeskSurfaceStyle;
+  deskMatStyle: DeskMatStyle;
   computerStyle: ComputerStyle;
   cupStyle: CupStyle;
   penBoxStyle: PenBoxStyle;
@@ -130,7 +120,6 @@ export type WorldClockStyle = 'analog' | 'flip' | 'pill';
 export interface WorldClockConfig {
   id: string;
   cityZh: string;
-  cityEn: string;
   timeZone: string;
   style: WorldClockStyle;
 }
@@ -141,9 +130,7 @@ export type FocusIconKey = 'sparkles' | 'book' | 'brain' | 'coffee' | 'moon' | '
 export interface FocusModeProfile {
   id: string;
   nameZh: string;
-  nameEn: string;
   descriptionZh: string;
-  descriptionEn: string;
   icon: FocusIconKey;
   color: string;
   isBuiltIn: boolean;
@@ -181,7 +168,6 @@ export type SmartListId = 'today' | 'scheduled' | 'all' | 'flagged' | 'completed
 export interface ReminderList {
   id: string;
   nameZh: string;
-  nameEn: string;
   color: string;
   icon: 'inbox' | 'book' | 'flask' | 'graduation' | 'star' | 'folder';
 }
@@ -214,6 +200,15 @@ export interface AppConnector {
   category: 'search' | 'ai' | 'dev' | 'study' | 'custom';
 }
 
+export interface GlassBoardWorkspace {
+  id: string;
+  name: string;
+  description: string;
+  connectorIds: string[];
+  folderIds: string[];
+  focusModeId?: string;
+}
+
 export interface StudyFolder {
   id: string;
   name: string;
@@ -242,6 +237,7 @@ export interface FocusSessionLog {
   focusModeId: string;
   taskId?: string | null;
   completedAt: string;
+  isDemo?: boolean;
 }
 
 export interface MindMapNodeData {
@@ -293,13 +289,10 @@ export interface SoundscapeState {
   channels: Record<SoundChannelId, { enabled: boolean; volume: number }>;
 }
 
-export type GlassTone = 'adaptive' | 'obsidian' | 'warm-mist';
-export type Language = 'zh-CN' | 'en-US';
-
 export interface AppSettings {
-  language: Language;
-  glassTone: GlassTone;
-  glassBlurStrength: number; // 12 to 36
+  glassBlurStrength: number; // 12 to 36 (px)
+  glassOpacity: number; // 0.38 to 0.72 (smoked frosted glass density)
+  glassEdgeStrength: number; // 0 to 1.5 (specular border highlight)
   liquidRefractionEnabled: boolean;
   reduceMotionOverride: boolean;
   soundEffectsEnabled: boolean;
@@ -329,9 +322,7 @@ export type ExtensionCategory = 'scene' | 'productivity' | 'wellness' | 'custom'
 export interface ExtensionManifest {
   id: ExtensionId;
   nameZh: string;
-  nameEn: string;
   descriptionZh: string;
-  descriptionEn: string;
   version: string;
   author: string;
   category: ExtensionCategory;
@@ -342,7 +333,6 @@ export interface ExtensionManifest {
   isOfficial: boolean;
   settingsRoute?: NavRoute;
   quickActionLabelZh?: string;
-  quickActionLabelEn?: string;
   quickActionUrl?: string;
 }
 

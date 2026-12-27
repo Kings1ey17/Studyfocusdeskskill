@@ -1,12 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
   Circle,
-  Droplets,
-  Eye,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Settings2,
   SkipForward,
@@ -15,9 +14,8 @@ import {
 } from 'lucide-react';
 import { LiquidGlassSurface } from '../../components/glass/LiquidGlassSurface';
 import { useI18n } from '../../i18n/useI18n';
-import { playWaterDropletChime } from '../../lib/chime';
 import { cn } from '../../lib/cn';
-import { formatDurationMMSS } from '../../lib/dateUtils';
+import { formatDurationMMSS, toDateKey } from '../../lib/dateUtils';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TimerPhase } from '../../types/workspace';
 import { FocusModeIcon } from './focusMeta';
@@ -25,21 +23,16 @@ import { FocusModeIcon } from './focusMeta';
 const PHASE_OPTIONS: TimerPhase[] = ['focus', 'shortBreak', 'longBreak'];
 
 /**
- * Centerpiece Apple macOS 26 Tahoe Liquid Glass focus timer.
- * Eliminates nested box-in-box clutter: unclipped single-line Focus Mode capsule above,
- * luminous crystalline frosted glass lens with statement tabular-nums typography & perimeter
- * progress bar in the center, and a whisper-light active task pill beneath.
+ * Minimalist single-surface smoked frosted glass focus clock.
+ * All row heights and primary button width remain fixed across idle/running/paused/break
+ * states so center position stays strictly within 0px (spec: <= 2px).
  */
 export function FrostedFocusClock() {
-  const { t, isZh } = useI18n();
-  const arcGradId = useId().replace(/:/g, '');
+  const { t } = useI18n();
 
   const focusModes = useWorkspaceStore((s) => s.focusModes);
   const timer = useWorkspaceStore((s) => s.timer);
   const tasks = useWorkspaceStore((s) => s.tasks);
-  const hydration = useWorkspaceStore((s) => s.hydration);
-  const settings = useWorkspaceStore((s) => s.settings);
-  const enabledExtensions = useWorkspaceStore((s) => s.enabledExtensions);
 
   const toggleTimer = useWorkspaceStore((s) => s.toggleTimer);
   const resetTimer = useWorkspaceStore((s) => s.resetTimer);
@@ -49,19 +42,20 @@ export function FrostedFocusClock() {
   const setActiveFocusMode = useWorkspaceStore((s) => s.setActiveFocusMode);
   const bindTaskToTimer = useWorkspaceStore((s) => s.bindTaskToTimer);
   const toggleTaskComplete = useWorkspaceStore((s) => s.toggleTaskComplete);
+  const addTask = useWorkspaceStore((s) => s.addTask);
   const setActiveRoute = useWorkspaceStore((s) => s.setActiveRoute);
-  const drinkWater = useWorkspaceStore((s) => s.drinkWater);
-  const resetEyeBreak = useWorkspaceStore((s) => s.resetEyeBreak);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
-  const pickerContainerRef = useRef<HTMLDivElement>(null);
-  const pickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const [quickTaskInput, setQuickTaskInput] = useState('');
+
+  const modeMenuRef = useRef<HTMLDivElement>(null);
+  const taskPickerRef = useRef<HTMLDivElement>(null);
 
   const activeMode =
     focusModes.find((m) => m.id === timer.activeFocusModeId) ?? focusModes[0];
   const accentColor = activeMode?.color || 'var(--scene-accent)';
-  const isWarmMist = settings.glassTone === 'warm-mist';
 
   const activeTask = useMemo(
     () => tasks.find((task) => task.id === timer.activeTaskId && !task.completed) ?? null,
@@ -74,32 +68,37 @@ export function FrostedFocusClock() {
   );
 
   useEffect(() => {
-    if (!taskPickerOpen) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (
-        pickerContainerRef.current &&
-        !pickerContainerRef.current.contains(e.target as Node)
-      ) {
+    if (!modeMenuOpen && !taskPickerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (modeMenuOpen && modeMenuRef.current && !modeMenuRef.current.contains(target)) {
+        setModeMenuOpen(false);
+      }
+      if (taskPickerOpen && taskPickerRef.current && !taskPickerRef.current.contains(target)) {
         setTaskPickerOpen(false);
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setModeMenuOpen(false);
         setTaskPickerOpen(false);
-        pickerTriggerRef.current?.focus();
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
     };
-  }, [taskPickerOpen]);
+  }, [modeMenuOpen, taskPickerOpen]);
 
   const isStopwatch = timer.mode === 'stopwatch';
   const displaySeconds = isStopwatch ? timer.elapsedSeconds : timer.remainingSeconds;
   const formattedTime = formatDurationMMSS(displaySeconds);
+
+  const isPausedMidway = isStopwatch
+    ? !timer.isRunning && timer.elapsedSeconds > 0
+    : !timer.isRunning && timer.remainingSeconds < timer.totalPhaseSeconds;
 
   const progress = isStopwatch
     ? (timer.elapsedSeconds % 60) / 60
@@ -107,7 +106,7 @@ export function FrostedFocusClock() {
       ? Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalPhaseSeconds))
       : 0;
 
-  const phaseLabel = isStopwatch
+  const phaseShortLabel = isStopwatch
     ? t.focus.modeStopwatch
     : timer.phase === 'shortBreak'
       ? t.focus.phaseShortBreak
@@ -115,49 +114,66 @@ export function FrostedFocusClock() {
         ? t.focus.phaseLongBreak
         : t.focus.phaseFocus;
 
-  const currentRound = timer.completedRounds + 1;
-  const roundsTarget = activeMode?.roundsBeforeLongBreak ?? 4;
-  const completedInCycle = timer.completedRounds % roundsTarget;
-
-  const hydrationExtensionOn = Boolean(enabledExtensions['hydration-guard']);
-  const showHydrationCue =
-    hydrationExtensionOn &&
-    hydration.enabled &&
-    hydration.reminderDue &&
-    activeMode?.hydrationAlertMode !== 'paused';
-  const showEyeCue =
-    hydrationExtensionOn &&
-    hydration.eyeCare202020Enabled &&
-    hydration.eyeBreakDue &&
-    activeMode?.hydrationAlertMode !== 'paused';
-
-  const handleDrinkQuick = () => {
-    if (
-      settings.soundEffectsEnabled &&
-      hydration.soundEnabled &&
-      activeMode?.hydrationAlertMode === 'full'
-    ) {
-      playWaterDropletChime();
+  const statusLine = (() => {
+    if (isStopwatch) {
+      if (timer.isRunning) return '正计时中';
+      if (isPausedMidway) return '已暂停 · 正计时';
+      return '准备正计时';
     }
-    drinkWater();
-    const nextCups = hydration.todayCups + 1;
-    pushToast(`${t.desk.sipToast} · ${nextCups}/${hydration.dailyGoalCups}`, 'success');
-  };
+    if (timer.isRunning) {
+      return timer.phase === 'shortBreak'
+        ? '短休中'
+        : timer.phase === 'longBreak'
+          ? '长休中'
+          : '专注中';
+    }
+    if (isPausedMidway) {
+      return `已暂停 · ${phaseShortLabel}`;
+    }
+    return timer.phase === 'shortBreak'
+      ? '准备短休'
+      : timer.phase === 'longBreak'
+        ? '准备长休'
+        : '准备专注';
+  })();
 
-  const handleEyeBreakDone = () => {
-    resetEyeBreak();
-    pushToast(t.desk.eyeBreakDone, 'info');
-  };
+  const primaryButtonLabel = (() => {
+    if (timer.isRunning) return t.focus.pause;
+    if (isStopwatch) return isPausedMidway ? t.focus.resumeStopwatch : t.focus.startStopwatch;
+    if (timer.phase === 'shortBreak') {
+      return isPausedMidway ? t.focus.resumeShortBreak : t.focus.startShortBreak;
+    }
+    if (timer.phase === 'longBreak') {
+      return isPausedMidway ? t.focus.resumeLongBreak : t.focus.startLongBreak;
+    }
+    return isPausedMidway ? t.focus.resume : t.focus.start;
+  })();
+
+  const currentRound = timer.completedRounds + 1;
+  const hideSecondary = timer.isRunning;
 
   const handleSelectMode = (modeId: string) => {
+    setModeMenuOpen(false);
+    if (modeId === timer.activeFocusModeId) {
+      // Bug fix: re-selecting the active mode keeps timer intact
+      return;
+    }
     setActiveFocusMode(modeId);
     const chosen = focusModes.find((m) => m.id === modeId);
     if (chosen) {
-      pushToast(
-        isZh ? `已切换至「${chosen.nameZh}」` : `Switched to "${chosen.nameEn}"`,
-        'info'
-      );
+      pushToast(`已切换至「${chosen.nameZh}」`, 'info');
     }
+  };
+
+  const handleQuickAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = quickTaskInput.trim();
+    if (!title) return;
+    const id = addTask({ title, dueDate: toDateKey(new Date()) });
+    bindTaskToTimer(id);
+    setQuickTaskInput('');
+    setTaskPickerOpen(false);
+    pushToast(`已添加并关联「${title}」`, 'success');
   };
 
   const phaseTabLabel = (phase: TimerPhase) =>
@@ -167,213 +183,333 @@ export function FrostedFocusClock() {
         ? t.focus.phaseShortBreak
         : t.focus.phaseLongBreak;
 
-  // Perimeter squircle progress geometry (clean single continuous outline around the hero glass card)
-  const rectW = 396;
-  const rectH = 264;
-  const rectR = 36;
-  const perimeter = 2 * (rectW - 2 * rectR + rectH - 2 * rectR) + 2 * Math.PI * rectR;
-  const dashOffset = perimeter * (1 - progress);
-
   return (
     <section
-      aria-label={isZh ? '中央专注时钟' : 'Focus Clock'}
-      className="z-clock flex w-full max-w-[540px] flex-col items-center gap-3.5 px-3 select-none"
+      aria-label="中央专注时钟"
+      className="z-clock flex w-full max-w-[404px] flex-col items-center px-3 select-none"
     >
-      {/* 1. Unclipped Apple-style Liquid Glass Focus Mode Capsule */}
-      <LiquidGlassSurface
-        variant="clear"
-        refractionEdge
-        className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full p-1.5"
-      >
-        <div
-          role="tablist"
-          aria-label={t.focus.modesTitle}
-          className="flex flex-wrap items-center justify-center gap-0.5"
-        >
-          {focusModes.map((mode) => {
-            const isActive = mode.id === activeMode?.id;
-            const label = isZh ? mode.nameZh : mode.nameEn;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelectMode(mode.id)}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-[transform,background-color,color,box-shadow] duration-150 ease-out active:scale-[0.97]',
-                  isActive
-                    ? isWarmMist
-                      ? 'bg-white/90 text-stone-900 shadow-xs'
-                      : 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
-                    : 'text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]'
-                )}
-              >
-                <span
-                  className="inline-flex items-center justify-center"
-                  style={{ color: isActive ? mode.color : undefined }}
-                >
-                  <FocusModeIcon iconKey={mode.icon} className="size-3.5 shrink-0" />
-                </span>
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <span
-          aria-hidden="true"
-          className="mx-0.5 h-4 w-px shrink-0 bg-[var(--glass-divider)]"
-        />
-
-        <button
-          type="button"
-          aria-label={t.focus.modesTitle}
-          title={t.focus.modesTitle}
-          onClick={() => setActiveRoute('focus')}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] active:scale-[0.95]"
-        >
-          <Settings2 className="size-3.5" aria-hidden="true" />
-        </button>
-      </LiquidGlassSurface>
-
-      {/* 2. Crystalline Frosted Liquid Glass Hero Focus Lens (Zero box-inside-box clutter) */}
+      {/* ONE cohesive Smoked Frosted Glass Centerpiece — zero stacked box clutter */}
       <LiquidGlassSurface
         variant="frosted"
         refractionLens
         refractionEdge
-        className="relative flex w-full max-w-[396px] flex-col items-center rounded-[36px] px-7 pb-6 pt-5"
+        className="relative flex w-full flex-col items-center rounded-[32px] px-7 pb-6 pt-5 [@media(max-height:800px)]:pb-5 [@media(max-height:800px)]:pt-4"
       >
-        {/* Subtle perimeter progress track hugging the frosted glass silhouette */}
-        <svg
-          viewBox={`0 0 ${rectW} ${rectH}`}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id={arcGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.92)" />
-              <stop offset="55%" stopColor={accentColor} />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.75)" />
-            </linearGradient>
-          </defs>
-          {progress > 0.002 && (
-            <rect
-              x="2"
-              y="2"
-              width={rectW - 4}
-              height={rectH - 4}
-              rx={rectR - 1}
-              fill="none"
-              stroke={`url(#${arcGradId})`}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeDasharray={perimeter}
-              strokeDashoffset={dashOffset}
-              className="transition-[stroke-dashoffset] duration-200 ease-out"
-            />
-          )}
-        </svg>
-
-        {/* Top weightless phase switcher */}
+        {/* Row 1 (Fixed h-8): Inline Focus Mode Dropdown + Quiet Phase Tabs */}
         <div
-          role="group"
-          aria-label={isZh ? '计时阶段切换' : 'Timer phase selector'}
-          className="flex items-center gap-0.5 rounded-full bg-black/14 p-1 backdrop-blur-sm"
+          className={cn(
+            'flex h-8 w-full items-center justify-between gap-2 transition-opacity duration-200 ease-out',
+            hideSecondary && 'pointer-events-none opacity-0'
+          )}
         >
-          {PHASE_OPTIONS.map((phase) => {
-            const active = !isStopwatch && timer.phase === phase;
-            return (
-              <button
-                key={phase}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTimerPhase(phase)}
+          {/* Focus Mode selector dropdown */}
+          <div ref={modeMenuRef} className="relative">
+            <button
+              type="button"
+              aria-expanded={modeMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setModeMenuOpen((prev) => !prev)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+            >
+              <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: accentColor }}
+                aria-hidden="true"
+              />
+              <span className="max-w-[84px] truncate">{activeMode?.nameZh}</span>
+              <ChevronDown
                 className={cn(
-                  'rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.97]',
-                  active
-                    ? isWarmMist
-                      ? 'bg-white/90 text-stone-900 shadow-xs'
-                      : 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.38)]'
-                    : 'text-[var(--glass-text-secondary)] hover:text-[var(--glass-text)]'
+                  'size-3 opacity-75 transition-transform duration-150',
+                  modeMenuOpen && 'rotate-180'
                 )}
+                aria-hidden="true"
+              />
+            </button>
+
+            {modeMenuOpen && (
+              <LiquidGlassSurface
+                variant="elevated"
+                role="menu"
+                aria-label={t.focus.modesTitle}
+                className="anim-glass-enter absolute left-0 top-full z-popover mt-2 w-48 rounded-2xl p-1.5"
               >
-                {phaseTabLabel(phase)}
-              </button>
-            );
-          })}
-
-          <span className="mx-0.5 h-3 w-px bg-white/15" aria-hidden="true" />
-
-          <button
-            type="button"
-            aria-pressed={isStopwatch}
-            onClick={() => setTimerMode(isStopwatch ? 'pomodoro' : 'stopwatch')}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.97]',
-              isStopwatch
-                ? isWarmMist
-                  ? 'bg-white/90 text-stone-900 shadow-xs'
-                  : 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.38)]'
-                : 'text-[var(--glass-text-secondary)] hover:text-[var(--glass-text)]'
+                {focusModes.map((mode) => {
+                  const selected = mode.id === activeMode?.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectMode(mode.id)}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors duration-150',
+                        selected
+                          ? 'bg-white/16 font-medium text-white'
+                          : 'text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white'
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span style={{ color: mode.color }}>
+                          <FocusModeIcon iconKey={mode.icon} className="size-3.5 shrink-0" />
+                        </span>
+                        <span className="truncate">{mode.nameZh}</span>
+                      </span>
+                      {selected && <Check className="size-3.5 shrink-0 text-emerald-400" />}
+                    </button>
+                  );
+                })}
+                <div className="my-1 h-px bg-[var(--glass-divider)]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setModeMenuOpen(false);
+                    setActiveRoute('focus');
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-[11px] text-[var(--glass-text-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+                >
+                  <Settings2 className="size-3" aria-hidden="true" />
+                  <span>自定义专注模式…</span>
+                </button>
+              </LiquidGlassSurface>
             )}
-          >
-            <Timer className="size-3" aria-hidden="true" />
-            <span>{t.focus.modeStopwatch}</span>
-          </button>
+          </div>
+
+          {/* Quiet text phase tabs */}
+          <div className="flex items-center gap-0.5" role="group" aria-label="计时阶段切换">
+            {PHASE_OPTIONS.map((phase) => {
+              const active = !isStopwatch && timer.phase === phase;
+              return (
+                <button
+                  key={phase}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTimerPhase(phase)}
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors duration-150',
+                    active
+                      ? 'bg-white/16 text-white'
+                      : 'text-[var(--glass-text-muted)] hover:text-white'
+                  )}
+                >
+                  {phaseTabLabel(phase)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={isStopwatch}
+              aria-label="切换正计时"
+              title="正计时"
+              onClick={() => setTimerMode(isStopwatch ? 'pomodoro' : 'stopwatch')}
+              className={cn(
+                'ml-0.5 inline-flex size-6 items-center justify-center rounded-full transition-colors duration-150',
+                isStopwatch
+                  ? 'bg-white/16 text-white'
+                  : 'text-[var(--glass-text-muted)] hover:text-white'
+              )}
+            >
+              <Timer className="size-3" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        {/* Statement-scale SF-style tabular-nums countdown */}
-        <div className="mt-4 flex flex-col items-center">
+        {/* Row 2 (Fixed h-9): Prominent Active Task Row with 1-Click Complete + Popover Switcher */}
+        <div ref={taskPickerRef} className="relative mt-3 flex h-9 w-full items-center">
+          <div className="flex h-full w-full items-center gap-1.5 rounded-xl bg-white/[0.06] px-2 transition-colors duration-150 hover:bg-white/[0.09]">
+            <button
+              type="button"
+              aria-label={activeTask ? `完成任务：${activeTask.title}` : '新增或关联任务'}
+              onClick={() => {
+                if (!activeTask) {
+                  setTaskPickerOpen(true);
+                  return;
+                }
+                toggleTaskComplete(activeTask.id);
+                pushToast(`已完成「${activeTask.title}」`, 'success');
+              }}
+              className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] transition-colors duration-150 hover:text-emerald-400"
+            >
+              {activeTask ? (
+                <Circle className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Plus className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={taskPickerOpen}
+              aria-haspopup="dialog"
+              onClick={() => setTaskPickerOpen((prev) => !prev)}
+              className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left text-xs"
+            >
+              <span
+                className={cn(
+                  'truncate font-medium',
+                  activeTask ? 'text-[var(--glass-text)]' : 'text-[var(--glass-text-muted)]'
+                )}
+              >
+                {activeTask ? activeTask.title : t.focus.noTask}
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                {activeTask && (
+                  <span className="font-numeric text-[11px] text-[var(--glass-text-muted)]">
+                    {activeTask.completedPomodoros}/{activeTask.estimatedPomodoros}
+                  </span>
+                )}
+                <ChevronDown
+                  className={cn(
+                    'size-3.5 text-[var(--glass-text-muted)] transition-transform duration-150',
+                    taskPickerOpen && 'rotate-180'
+                  )}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          </div>
+
+          {taskPickerOpen && (
+            <LiquidGlassSurface
+              variant="elevated"
+              role="dialog"
+              aria-label={t.focus.pickTask}
+              className="anim-glass-enter absolute left-0 top-full z-popover mt-2 w-full rounded-2xl p-2.5"
+            >
+              <form onSubmit={handleQuickAddTask} className="mb-2 flex items-center gap-1.5">
+                <input
+                  type="text"
+                  autoFocus
+                  value={quickTaskInput}
+                  onChange={(e) => setQuickTaskInput(e.target.value)}
+                  placeholder="输入待办，回车添加并专注…"
+                  className="h-8 min-w-0 flex-1 rounded-xl border border-[var(--glass-border-subtle)] bg-white/[0.06] px-2.5 text-xs text-white placeholder:text-[var(--glass-text-muted)] focus:border-[var(--scene-accent)] focus:outline-none"
+                />
+              </form>
+
+              <div className="mb-1 flex items-center justify-between px-1">
+                <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
+                  待办任务
+                </span>
+                {activeTask && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      bindTaskToTimer(null);
+                      setTaskPickerOpen(false);
+                    }}
+                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] text-[var(--glass-text-muted)] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                    <span>取消关联</span>
+                  </button>
+                )}
+              </div>
+
+              {uncompletedTasks.length === 0 ? (
+                <div className="px-2 py-3 text-center text-xs text-[var(--glass-text-muted)]">
+                  暂无未完成任务，上方直接输入回车即可添加。
+                </div>
+              ) : (
+                <ul className="glass-scroll max-h-48 space-y-0.5 overflow-y-auto">
+                  {uncompletedTasks.map((task) => {
+                    const isBound = task.id === timer.activeTaskId;
+                    return (
+                      <li key={task.id} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`完成任务：${task.title}`}
+                          onClick={() => {
+                            toggleTaskComplete(task.id);
+                            pushToast(`已完成「${task.title}」`, 'success');
+                          }}
+                          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] hover:bg-white/10 hover:text-emerald-400"
+                        >
+                          <Circle className="size-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            bindTaskToTimer(task.id);
+                            setTaskPickerOpen(false);
+                          }}
+                          className={cn(
+                            'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors duration-150',
+                            isBound
+                              ? 'bg-white/14 font-medium text-white'
+                              : 'text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white'
+                          )}
+                        >
+                          <span className="truncate">{task.title}</span>
+                          <span className="font-numeric flex shrink-0 items-center gap-1 text-[11px] text-[var(--glass-text-muted)]">
+                            {task.completedPomodoros}/{task.estimatedPomodoros}
+                            {isBound && <Check className="size-3 text-emerald-400" />}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </LiquidGlassSurface>
+          )}
+        </div>
+
+        {/* Row 3: Statement Tabular-Nums Countdown + Status Line + Hairline Progress Bar */}
+        <div className="mt-5 flex w-full flex-col items-center [@media(max-height:800px)]:mt-4">
           <div
             role="timer"
             aria-live="off"
-            aria-label={`${phaseLabel} ${formattedTime}`}
-            className="font-numeric text-[68px] font-light leading-none tracking-[-0.03em] text-[var(--glass-text)]"
-            style={{
-              textShadow: isWarmMist
-                ? '0 1px 10px rgba(255,255,255,0.45)'
-                : '0 4px 24px rgba(0,0,0,0.28)',
-            }}
+            aria-label={`${statusLine} ${formattedTime}`}
+            className="font-numeric text-[70px] font-light leading-none tracking-[-0.035em] text-[var(--glass-text)] [@media(max-height:800px)]:text-[60px]"
+            style={{ textShadow: '0 6px 28px rgba(0,0,0,0.34)' }}
           >
             {formattedTime}
           </div>
 
-          <div className="mt-2.5 flex items-center gap-2 text-[11px] font-medium text-[var(--glass-text-secondary)]">
+          <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[var(--glass-text-secondary)]">
             <span
-              className="size-1.5 rounded-full"
-              style={{ backgroundColor: accentColor }}
+              className={cn('size-1.5 rounded-full', timer.isRunning && 'opacity-100')}
+              style={{ backgroundColor: timer.isRunning ? accentColor : 'rgba(255,255,255,0.45)' }}
               aria-hidden="true"
             />
-            <span>{phaseLabel}</span>
-            <span className="opacity-45">·</span>
-            <span className="font-numeric">
-              {t.focus.roundLabel.replace('{n}', String(currentRound))}
-            </span>
-            <span className="ml-0.5 flex items-center gap-1" aria-hidden="true">
-              {Array.from({ length: Math.min(roundsTarget, 6) }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={cn(
-                    'size-1.5 rounded-full transition-opacity duration-150',
-                    idx < completedInCycle ? 'opacity-100' : 'bg-white/22 opacity-60'
-                  )}
-                  style={idx < completedInCycle ? { backgroundColor: accentColor } : undefined}
-                />
-              ))}
-            </span>
+            <span>{statusLine}</span>
+            {!isStopwatch && (
+              <>
+                <span className="opacity-40">·</span>
+                <span className="font-numeric text-[var(--glass-text-muted)]">
+                  {t.focus.roundLabel.replace('{n}', String(currentRound))}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Minimal 2px hairline progress track */}
+          <div
+            className="mt-4 h-[2px] w-full overflow-hidden rounded-full bg-white/12"
+            aria-hidden="true"
+          >
+            <div
+              className="h-full origin-left rounded-full transition-transform duration-200 ease-out"
+              style={{
+                backgroundColor: accentColor,
+                transform: `scaleX(${Math.max(0.015, progress)})`,
+              }}
+            />
           </div>
         </div>
 
-        {/* Primary Play/Pause + Reset + Skip Controls */}
-        <div className="mt-5 flex items-center gap-3">
+        {/* Row 4 (Fixed h-11): Primary CTA locked dead-center; Reset & Skip fade via opacity */}
+        <div className="mt-5 flex h-11 w-full items-center justify-center gap-4 [@media(max-height:800px)]:mt-4">
           <button
             type="button"
             aria-label={t.focus.reset}
             title={t.focus.reset}
             onClick={resetTimer}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] active:scale-[0.95]"
+            className={cn(
+              'lg-interactive inline-flex size-10 items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-[var(--glass-text-secondary)] hover:text-white',
+              hideSecondary && 'pointer-events-none opacity-0'
+            )}
           >
             <RotateCcw className="size-4" aria-hidden="true" />
           </button>
@@ -381,28 +517,18 @@ export function FrostedFocusClock() {
           <button
             type="button"
             onClick={toggleTimer}
-            aria-label={timer.isRunning ? t.focus.pause : t.focus.start}
-            className={cn(
-              'inline-flex h-11 min-w-[144px] items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold shadow-lg transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[0.97]',
-              isWarmMist
-                ? 'bg-stone-900 text-white hover:bg-stone-800'
-                : 'bg-white/92 text-slate-900 hover:bg-white'
-            )}
+            aria-label={primaryButtonLabel}
+            className="inline-flex h-11 w-[152px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#f4f6f9] text-sm font-semibold text-[#11151b] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] transition-[transform,background-color,opacity] duration-150 ease-out hover:-translate-y-[2px] hover:bg-white active:scale-[0.98]"
           >
             {timer.isRunning ? (
               <>
                 <Pause className="size-4 fill-current" aria-hidden="true" />
-                <span>{t.focus.pause}</span>
+                <span>{primaryButtonLabel}</span>
               </>
             ) : (
               <>
-                <span
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: accentColor }}
-                  aria-hidden="true"
-                />
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
-                <span>{t.focus.start}</span>
+                <span>{primaryButtonLabel}</span>
               </>
             )}
           </button>
@@ -412,169 +538,15 @@ export function FrostedFocusClock() {
             aria-label={t.focus.skip}
             title={t.focus.skip}
             onClick={skipTimerPhase}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] transition-[transform,background-color,color] duration-150 ease-out hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] active:scale-[0.95]"
+            className={cn(
+              'lg-interactive inline-flex size-10 items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-[var(--glass-text-secondary)] hover:text-white',
+              hideSecondary && 'pointer-events-none opacity-0'
+            )}
           >
             <SkipForward className="size-4" aria-hidden="true" />
           </button>
         </div>
       </LiquidGlassSurface>
-
-      {/* 3. Active Bound Task Whisper Pill + Quick Picker */}
-      <div ref={pickerContainerRef} className="relative flex w-full max-w-[396px] justify-center">
-        <button
-          ref={pickerTriggerRef}
-          type="button"
-          aria-expanded={taskPickerOpen}
-          aria-haspopup="dialog"
-          onClick={() => setTaskPickerOpen((prev) => !prev)}
-          className={cn(
-            'lg-surface lg-clear lg-interactive flex max-w-full items-center gap-2.5 rounded-full px-4 py-2 text-left text-xs'
-          )}
-        >
-          <span
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: activeTask ? accentColor : 'var(--glass-text-muted)' }}
-            aria-hidden="true"
-          />
-          <span className="truncate font-medium text-[var(--glass-text)]">
-            {activeTask ? activeTask.title : t.focus.noTask}
-          </span>
-          {activeTask && (
-            <span className="font-numeric shrink-0 text-[11px] text-[var(--glass-text-secondary)]">
-              {activeTask.completedPomodoros}/{activeTask.estimatedPomodoros}
-            </span>
-          )}
-          <ChevronDown
-            className={cn(
-              'size-3.5 shrink-0 text-[var(--glass-text-muted)] transition-transform duration-150 ease-out',
-              taskPickerOpen && 'rotate-180'
-            )}
-            aria-hidden="true"
-          />
-        </button>
-
-        {taskPickerOpen && (
-          <LiquidGlassSurface
-            variant="elevated"
-            role="dialog"
-            aria-label={t.focus.pickTask}
-            className="anim-glass-enter absolute top-full z-popover mt-2 w-full rounded-2xl p-2"
-          >
-            <div className="flex items-center justify-between px-2.5 py-1.5">
-              <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                {t.focus.pickTask}
-              </span>
-              {activeTask && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    bindTaskToTimer(null);
-                    setTaskPickerOpen(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] text-[var(--glass-text-muted)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]"
-                >
-                  <X className="size-3" aria-hidden="true" />
-                  <span>{isZh ? '取消关联' : 'Unlink'}</span>
-                </button>
-              )}
-            </div>
-
-            {uncompletedTasks.length === 0 ? (
-              <div className="px-3 py-4 text-center">
-                <p className="text-xs text-[var(--glass-text-muted)]">{t.calendar.noTasks}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTaskPickerOpen(false);
-                    setActiveRoute('calendar');
-                  }}
-                  className="mt-2 rounded-lg bg-[var(--glass-surface-hover)] px-3 py-1 text-xs font-medium text-[var(--glass-text)] hover:bg-[var(--glass-surface-active)]"
-                >
-                  {t.nav.calendar}
-                </button>
-              </div>
-            ) : (
-              <ul className="glass-scroll max-h-52 space-y-1 overflow-y-auto p-0.5">
-                {uncompletedTasks.map((task) => {
-                  const isBound = task.id === timer.activeTaskId;
-                  return (
-                    <li key={task.id} className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-label={isZh ? `完成任务：${task.title}` : `Complete: ${task.title}`}
-                        onClick={() => {
-                          toggleTaskComplete(task.id);
-                          pushToast(
-                            isZh ? `已完成「${task.title}」` : `Completed "${task.title}"`,
-                            'success'
-                          );
-                        }}
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--glass-text-muted)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-emerald-400"
-                      >
-                        <Circle className="size-3.5" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          bindTaskToTimer(task.id);
-                          setTaskPickerOpen(false);
-                        }}
-                        className={cn(
-                          'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors duration-150',
-                          isBound
-                            ? 'bg-[var(--glass-surface-active)] font-medium text-[var(--glass-text)]'
-                            : 'text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]'
-                        )}
-                      >
-                        <span className="truncate">{task.title}</span>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-numeric text-[11px] text-[var(--glass-text-muted)]">
-                            {task.completedPomodoros}/{task.estimatedPomodoros}
-                          </span>
-                          {isBound && (
-                            <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </LiquidGlassSurface>
-        )}
-      </div>
-
-      {/* 4. Subtle Hydration & Eye-Care Whisper Cues */}
-      {(showHydrationCue || showEyeCue) && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {showHydrationCue && (
-            <button
-              type="button"
-              onClick={handleDrinkQuick}
-              className="lg-surface lg-clear lg-interactive anim-glass-enter inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--glass-text)]"
-            >
-              <Droplets className="size-3.5 text-sky-300" aria-hidden="true" />
-              <span>{t.desk.reminderDueTitle}</span>
-              <span className="font-numeric text-[11px] text-[var(--glass-text-muted)]">
-                {hydration.todayCups}/{hydration.dailyGoalCups}
-              </span>
-            </button>
-          )}
-
-          {showEyeCue && (
-            <button
-              type="button"
-              onClick={handleEyeBreakDone}
-              className="lg-surface lg-clear lg-interactive anim-glass-enter inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--glass-text)]"
-            >
-              <Eye className="size-3.5 text-emerald-300" aria-hidden="true" />
-              <span>{t.desk.eyeBreakTitle}</span>
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }

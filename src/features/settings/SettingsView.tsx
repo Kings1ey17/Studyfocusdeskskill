@@ -8,7 +8,6 @@ import {
   Database,
   Download,
   Droplets,
-  Globe,
   Image as ImageIcon,
   Minus,
   Plus,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 import {
   WALLPAPER_PRESETS,
-  type GlassTone,
   type WorldClockStyle,
 } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -28,21 +26,21 @@ import { formatClockParts, toDateKey } from '../../lib/dateUtils';
 import { cn } from '../../lib/cn';
 import { GlassButton, LiquidGlassSurface } from '../../components/glass/LiquidGlassSurface';
 
-const COMMON_TIMEZONES: Array<{ value: string; labelZh: string; labelEn: string }> = [
-  { value: 'Asia/Shanghai', labelZh: '北京 / 上海 (CST)', labelEn: 'Beijing / Shanghai' },
-  { value: 'Asia/Tokyo', labelZh: '东京 (JST)', labelEn: 'Tokyo' },
-  { value: 'Asia/Seoul', labelZh: '首尔 (KST)', labelEn: 'Seoul' },
-  { value: 'Asia/Singapore', labelZh: '新加坡 (SGT)', labelEn: 'Singapore' },
-  { value: 'Asia/Hong_Kong', labelZh: '香港 (HKT)', labelEn: 'Hong Kong' },
-  { value: 'Europe/London', labelZh: '伦敦 (GMT/BST)', labelEn: 'London' },
-  { value: 'Europe/Paris', labelZh: '巴黎 (CET)', labelEn: 'Paris' },
-  { value: 'Europe/Berlin', labelZh: '柏林 (CET)', labelEn: 'Berlin' },
-  { value: 'America/New_York', labelZh: '纽约 (EST/EDT)', labelEn: 'New York' },
-  { value: 'America/Chicago', labelZh: '芝加哥 (CST/CDT)', labelEn: 'Chicago' },
-  { value: 'America/Vancouver', labelZh: '温哥华 (PST/PDT)', labelEn: 'Vancouver' },
-  { value: 'America/Los_Angeles', labelZh: '洛杉矶 (PST/PDT)', labelEn: 'Los Angeles' },
-  { value: 'Australia/Sydney', labelZh: '悉尼 (AEST)', labelEn: 'Sydney' },
-  { value: 'UTC', labelZh: '世界协调时 (UTC)', labelEn: 'UTC' },
+const COMMON_TIMEZONES: Array<{ value: string; labelZh: string }> = [
+  { value: 'Asia/Shanghai', labelZh: '北京 / 上海 (CST)' },
+  { value: 'Asia/Tokyo', labelZh: '东京 (JST)' },
+  { value: 'Asia/Seoul', labelZh: '首尔 (KST)' },
+  { value: 'Asia/Singapore', labelZh: '新加坡 (SGT)' },
+  { value: 'Asia/Hong_Kong', labelZh: '香港 (HKT)' },
+  { value: 'Europe/London', labelZh: '伦敦 (GMT/BST)' },
+  { value: 'Europe/Paris', labelZh: '巴黎 (CET)' },
+  { value: 'Europe/Berlin', labelZh: '柏林 (CET)' },
+  { value: 'America/New_York', labelZh: '纽约 (EST/EDT)' },
+  { value: 'America/Chicago', labelZh: '芝加哥 (CST/CDT)' },
+  { value: 'America/Vancouver', labelZh: '温哥华 (PST/PDT)' },
+  { value: 'America/Los_Angeles', labelZh: '洛杉矶 (PST/PDT)' },
+  { value: 'Australia/Sydney', labelZh: '悉尼 (AEST)' },
+  { value: 'UTC', labelZh: '世界协调时 (UTC)' },
 ];
 
 const INTERVAL_PRESETS = [15, 30, 45, 60];
@@ -86,8 +84,54 @@ function GlassSwitchRow({ id, label, hint, checked, onCheckedChange }: GlassSwit
   );
 }
 
+function GlassSliderCard({
+  label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: {
+  label: string;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-[var(--glass-text)]">{label}</span>
+        <span className="font-numeric text-xs font-semibold text-[var(--glass-text-secondary)]">
+          {valueText}
+        </span>
+      </div>
+      <Slider.Root
+        className="relative flex h-5 w-full touch-none select-none items-center"
+        min={min}
+        max={max}
+        step={step}
+        value={[value]}
+        onValueChange={([v]) => onChange(v)}
+        aria-label={label}
+      >
+        <Slider.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/16">
+          <Slider.Range
+            className="absolute h-full rounded-full"
+            style={{ backgroundColor: 'var(--scene-accent)' }}
+          />
+        </Slider.Track>
+        <Slider.Thumb className="block size-4 rounded-full border border-white/80 bg-white shadow-sm transition-transform duration-150 ease-out hover:scale-110" />
+      </Slider.Root>
+    </div>
+  );
+}
+
 export function SettingsView() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const settings = useWorkspaceStore((s) => s.settings);
   const updateSettings = useWorkspaceStore((s) => s.updateSettings);
   const furniture = useWorkspaceStore((s) => s.furniture);
@@ -97,6 +141,9 @@ export function SettingsView() {
   const triggerHydrationReminderNow = useWorkspaceStore((s) => s.triggerHydrationReminderNow);
   const worldClocks = useWorkspaceStore((s) => s.worldClocks);
   const updateWorldClock = useWorkspaceStore((s) => s.updateWorldClock);
+  const focusLogs = useWorkspaceStore((s) => s.focusLogs);
+  const loadDemoFocusLogs = useWorkspaceStore((s) => s.loadDemoFocusLogs);
+  const clearDemoFocusLogs = useWorkspaceStore((s) => s.clearDemoFocusLogs);
   const exportBackupJson = useWorkspaceStore((s) => s.exportBackupJson);
   const importBackupJson = useWorkspaceStore((s) => s.importBackupJson);
   const resetAllData = useWorkspaceStore((s) => s.resetAllData);
@@ -106,6 +153,8 @@ export function SettingsView() {
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(() => new Date());
+
+  const hasDemoLogs = focusLogs.some((l) => l.isDemo);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -117,25 +166,22 @@ export function SettingsView() {
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      pushToast(isZh ? '请选择图片文件' : 'Please choose an image file', 'warning');
+      pushToast('请选择图片文件', 'warning');
       return;
     }
     if (file.size > 6 * 1024 * 1024) {
-      pushToast(
-        isZh ? '图片过大（建议小于 6MB）' : 'Image is too large (max 6 MB)',
-        'warning'
-      );
+      pushToast('图片过大（建议小于 6MB）', 'warning');
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setWallpaper('custom', reader.result);
-        pushToast(isZh ? '已应用自定义窗外风景' : 'Custom wallpaper applied', 'success');
+        pushToast('已应用自定义窗外风景', 'success');
       }
     };
     reader.onerror = () => {
-      pushToast(isZh ? '读取图片失败' : 'Failed to read image', 'warning');
+      pushToast('读取图片失败', 'warning');
     };
     reader.readAsDataURL(file);
   };
@@ -152,7 +198,7 @@ export function SettingsView() {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    pushToast(isZh ? `已导出备份 ${filename}` : `Exported ${filename}`, 'success');
+    pushToast(`已导出备份 ${filename}`, 'success');
   };
 
   const handleImportBackup = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,13 +210,13 @@ export function SettingsView() {
       const raw = typeof reader.result === 'string' ? reader.result : '';
       const result = importBackupJson(raw);
       if (result.ok) {
-        pushToast(isZh ? '备份恢复成功' : 'Backup restored successfully', 'success');
+        pushToast('备份恢复成功', 'success');
       } else {
-        pushToast(result.error ?? (isZh ? '导入失败' : 'Import failed'), 'warning');
+        pushToast(result.error ?? '导入失败', 'warning');
       }
     };
     reader.onerror = () => {
-      pushToast(isZh ? '读取备份文件失败' : 'Failed to read backup file', 'warning');
+      pushToast('读取备份文件失败', 'warning');
     };
     reader.readAsText(file);
   };
@@ -178,35 +224,17 @@ export function SettingsView() {
   const handlePreviewHydration = () => {
     triggerHydrationReminderNow();
     setActiveRoute('home');
-    pushToast(
-      isZh ? '已回到桌面并触发水杯提醒动效' : 'Hydration reminder triggered on your desk cup',
-      'info'
-    );
+    pushToast('已回到书桌并触发水杯提醒动效', 'info');
   };
 
-  const toneOptions: Array<{ id: GlassTone; label: string; previewClass: string }> = [
-    {
-      id: 'adaptive',
-      label: t.settings.toneAdaptive,
-      previewClass: 'bg-gradient-to-br from-white/30 via-slate-600/30 to-slate-800/45',
-    },
-    {
-      id: 'obsidian',
-      label: t.settings.toneObsidian,
-      previewClass: 'bg-gradient-to-br from-slate-700/65 via-slate-900/80 to-black/85',
-    },
-    {
-      id: 'warm-mist',
-      label: t.settings.toneWarmMist,
-      previewClass: 'bg-gradient-to-br from-[#faf6ef] via-[#eee5d7] to-[#dfd3bf]',
-    },
-  ];
-
   const clockStyles: Array<{ id: WorldClockStyle; label: string }> = [
+    { id: 'pill', label: t.settings.stylePill },
     { id: 'analog', label: t.settings.styleAnalog },
     { id: 'flip', label: t.settings.styleFlip },
-    { id: 'pill', label: t.settings.stylePill },
   ];
+
+  const opacityPct = Math.round(settings.glassOpacity * 100);
+  const edgePct = Math.round(settings.glassEdgeStrength * 100);
 
   return (
     <div className="h-full overflow-y-auto glass-scroll p-5 sm:p-7 lg:p-8">
@@ -220,7 +248,7 @@ export function SettingsView() {
           </p>
         </header>
 
-        {/* 1. Appearance & Liquid Glass */}
+        {/* 1. Unified Smoked Frosted Glass Parameters (GlassBoard synced) */}
         <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <span
@@ -229,81 +257,44 @@ export function SettingsView() {
             >
               <Sparkles className="size-4" />
             </span>
-            <h2 className="text-base font-semibold text-[var(--glass-text)]">
-              {t.settings.appearanceTitle}
-            </h2>
-          </div>
-
-          <div className="mb-5">
-            <div className="mb-2.5 text-xs font-medium text-[var(--glass-text-secondary)]">
-              {t.settings.glassTone}
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {toneOptions.map((tone) => {
-                const selected = settings.glassTone === tone.id;
-                return (
-                  <button
-                    key={tone.id}
-                    type="button"
-                    onClick={() => updateSettings({ glassTone: tone.id })}
-                    aria-pressed={selected}
-                    className={cn(
-                      'flex flex-col gap-2.5 rounded-2xl border p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.985]',
-                      selected
-                        ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)]'
-                        : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] hover:bg-[var(--glass-surface-hover)]'
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        'relative h-14 w-full overflow-hidden rounded-xl border border-white/25',
-                        tone.previewClass
-                      )}
-                    >
-                      {selected && (
-                        <span
-                          className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full text-white shadow-sm"
-                          style={{ backgroundColor: 'var(--scene-accent)' }}
-                        >
-                          <Check className="size-3" />
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs font-medium text-[var(--glass-text)]">
-                      {tone.label}
-                    </span>
-                  </button>
-                );
-              })}
+            <div>
+              <h2 className="text-base font-semibold text-[var(--glass-text)]">
+                {t.settings.appearanceTitle}
+              </h2>
+              <p className="text-xs text-[var(--glass-text-muted)]">
+                单一打磨的烟色磨砂玻璃材质，参数实时同步至主时钟、侧栏与大面板。
+              </p>
             </div>
           </div>
 
-          <div className="mb-4 rounded-2xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-4">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-[var(--glass-text)]">
-                {t.settings.blurStrength}
-              </span>
-              <span className="font-numeric text-xs font-semibold text-[var(--glass-text-secondary)]">
-                {settings.glassBlurStrength}px
-              </span>
-            </div>
-            <Slider.Root
-              className="relative flex h-5 w-full touch-none select-none items-center"
+          <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <GlassSliderCard
+              label={t.settings.blurStrength}
+              valueText={`${settings.glassBlurStrength}px`}
               min={12}
               max={36}
               step={1}
-              value={[settings.glassBlurStrength]}
-              onValueChange={([v]) => updateSettings({ glassBlurStrength: v })}
-              aria-label={t.settings.blurStrength}
-            >
-              <Slider.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-[var(--glass-divider)]">
-                <Slider.Range
-                  className="absolute h-full rounded-full"
-                  style={{ backgroundColor: 'var(--scene-accent)' }}
-                />
-              </Slider.Track>
-              <Slider.Thumb className="block size-4 rounded-full border border-white/80 bg-white shadow-sm transition-transform duration-150 ease-out hover:scale-110" />
-            </Slider.Root>
+              value={settings.glassBlurStrength}
+              onChange={(v) => updateSettings({ glassBlurStrength: v })}
+            />
+            <GlassSliderCard
+              label={t.settings.glassOpacity}
+              valueText={`${opacityPct}%`}
+              min={46}
+              max={82}
+              step={1}
+              value={opacityPct}
+              onChange={(v) => updateSettings({ glassOpacity: v / 100 })}
+            />
+            <GlassSliderCard
+              label={t.settings.glassEdge}
+              valueText={`${edgePct}%`}
+              min={0}
+              max={150}
+              step={5}
+              value={edgePct}
+              onChange={(v) => updateSettings({ glassEdgeStrength: v / 100 })}
+            />
           </div>
 
           <div className="divide-y divide-[var(--glass-divider)]">
@@ -326,53 +317,6 @@ export function SettingsView() {
               checked={settings.soundEffectsEnabled}
               onCheckedChange={(v) => updateSettings({ soundEffectsEnabled: v })}
             />
-          </div>
-        </LiquidGlassSurface>
-
-        {/* 2. Language & 24h Clock */}
-        <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)]">
-              <Globe className="size-4" />
-            </span>
-            <h2 className="text-base font-semibold text-[var(--glass-text)]">
-              {t.settings.language}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--glass-divider)] pb-4">
-            <span className="text-sm font-medium text-[var(--glass-text)]">
-              {t.settings.language}
-            </span>
-            <div className="inline-flex rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] p-1">
-              {(
-                [
-                  { id: 'zh-CN', label: '简体中文' },
-                  { id: 'en-US', label: 'English' },
-                ] as const
-              ).map((opt) => {
-                const active = settings.language === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => updateSettings({ language: opt.id })}
-                    aria-pressed={active}
-                    className={cn(
-                      'rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ease-out',
-                      active
-                        ? 'bg-[var(--scene-accent)] text-white shadow-sm'
-                        : 'text-[var(--glass-text-secondary)] hover:text-[var(--glass-text)]'
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-1">
             <GlassSwitchRow
               id="setting-clock-24h"
               label={t.settings.clockFormat}
@@ -382,7 +326,7 @@ export function SettingsView() {
           </div>
         </LiquidGlassSurface>
 
-        {/* 3. Window Scenery */}
+        {/* 2. Window Scenery */}
         <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -402,10 +346,7 @@ export function SettingsView() {
                 onChange={handleUploadWallpaper}
                 className="hidden"
               />
-              <GlassButton
-                size="sm"
-                onClick={() => wallpaperInputRef.current?.click()}
-              >
+              <GlassButton size="sm" onClick={() => wallpaperInputRef.current?.click()}>
                 <Upload className="size-3.5" />
                 {t.settings.uploadWallpaper}
               </GlassButton>
@@ -415,10 +356,7 @@ export function SettingsView() {
                   variant="ghost"
                   onClick={() => {
                     setWallpaper('alpine_morning');
-                    pushToast(
-                      isZh ? '已恢复预设窗景' : 'Restored preset wallpaper',
-                      'info'
-                    );
+                    pushToast('已恢复预设窗景', 'info');
                   }}
                 >
                   <RotateCcw className="size-3.5" />
@@ -438,16 +376,16 @@ export function SettingsView() {
                   onClick={() => setWallpaper(preset.id)}
                   aria-pressed={active}
                   className={cn(
-                    'group overflow-hidden rounded-2xl border p-1.5 text-left transition-[border-color,transform] duration-150 ease-out active:scale-[0.98]',
+                    'lg-interactive group overflow-hidden rounded-2xl border p-1.5 text-left',
                     active
                       ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)]'
-                      : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] hover:bg-[var(--glass-surface-hover)]'
+                      : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)]'
                   )}
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl">
                     <img
                       src={preset.imagePath}
-                      alt={isZh ? preset.nameZh : preset.nameEn}
+                      alt={preset.nameZh}
                       className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105"
                       loading="lazy"
                     />
@@ -461,7 +399,7 @@ export function SettingsView() {
                     )}
                   </div>
                   <div className="mt-1.5 truncate px-1 text-[11px] font-medium text-[var(--glass-text)]">
-                    {isZh ? preset.nameZh : preset.nameEn}
+                    {preset.nameZh}
                   </div>
                 </button>
               );
@@ -471,21 +409,19 @@ export function SettingsView() {
             <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] p-2.5 text-xs text-[var(--glass-text)]">
               <img
                 src={furniture.customWallpaperDataUrl}
-                alt={isZh ? '当前自定义壁纸' : 'Custom wallpaper'}
+                alt="当前自定义壁纸"
                 className="h-10 w-16 rounded-lg object-cover"
               />
-              <span className="font-medium">
-                {isZh ? '正在使用自定义本地图片' : 'Using custom local image'}
-              </span>
+              <span className="font-medium">正在使用自定义本地图片</span>
             </div>
           )}
         </LiquidGlassSurface>
 
-        {/* 4. Hydration & Eye Care */}
+        {/* 3. Hydration & Eye Care */}
         <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-sky-400">
+              <span className="flex size-8 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-sky-300">
                 <Droplets className="size-4" />
               </span>
               <h2 className="text-base font-semibold text-[var(--glass-text)]">
@@ -513,7 +449,7 @@ export function SettingsView() {
                   {t.settings.hydrationInterval}
                 </span>
                 <span className="font-numeric text-xs font-semibold text-[var(--glass-text-secondary)]">
-                  {hydration.intervalMinutes} {isZh ? '分钟' : 'min'}
+                  {hydration.intervalMinutes} 分钟
                 </span>
               </div>
               <div className="mb-3 flex flex-wrap gap-1.5">
@@ -528,11 +464,11 @@ export function SettingsView() {
                       className={cn(
                         'font-numeric rounded-xl border px-3 py-1 text-xs font-medium transition-colors duration-150 ease-out',
                         active
-                          ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-[var(--glass-text)]'
-                          : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)]'
+                          ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-white'
+                          : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] hover:bg-white/10'
                       )}
                     >
-                      {mins}m
+                      {mins} 分钟
                     </button>
                   );
                 })}
@@ -546,7 +482,7 @@ export function SettingsView() {
                 onValueChange={([v]) => updateHydrationSettings({ intervalMinutes: v })}
                 aria-label={t.settings.hydrationInterval}
               >
-                <Slider.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-[var(--glass-divider)]">
+                <Slider.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-white/16">
                   <Slider.Range
                     className="absolute h-full rounded-full"
                     style={{ backgroundColor: 'var(--scene-accent)' }}
@@ -565,7 +501,7 @@ export function SettingsView() {
                   size="icon"
                   variant="default"
                   className="size-8 rounded-xl"
-                  aria-label={isZh ? '减少每日饮水目标' : 'Decrease daily cup goal'}
+                  aria-label="减少每日饮水目标"
                   onClick={() =>
                     updateHydrationSettings({
                       dailyGoalCups: Math.max(1, hydration.dailyGoalCups - 1),
@@ -581,7 +517,7 @@ export function SettingsView() {
                   size="icon"
                   variant="default"
                   className="size-8 rounded-xl"
-                  aria-label={isZh ? '增加每日饮水目标' : 'Increase daily cup goal'}
+                  aria-label="增加每日饮水目标"
                   onClick={() =>
                     updateHydrationSettings({
                       dailyGoalCups: Math.min(20, hydration.dailyGoalCups + 1),
@@ -608,7 +544,7 @@ export function SettingsView() {
           </div>
         </LiquidGlassSurface>
 
-        {/* 5. 3 Desk World Clocks */}
+        {/* 4. 3 Desk World Clocks (Pure Chinese) */}
         <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)]">
@@ -630,42 +566,30 @@ export function SettingsView() {
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-numeric text-xs font-semibold text-[var(--glass-text-secondary)]">
-                      #{idx + 1} · {isZh ? wc.cityZh : wc.cityEn}
+                      #{idx + 1} · {wc.cityZh}
                     </span>
-                    <span className="font-numeric rounded-full border border-[var(--glass-border-subtle)] bg-[var(--glass-surface-hover)] px-2.5 py-0.5 text-xs font-medium text-[var(--glass-text)]">
+                    <span className="font-numeric rounded-full border border-[var(--glass-border-subtle)] bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-white">
                       {parts.hours}:{parts.minutes}:{parts.seconds}
                       {parts.period ? ` ${parts.period}` : ''}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <label className="block space-y-1">
                       <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                        {t.settings.cityLabel} (ZH)
+                        {t.settings.cityLabel}
                       </span>
                       <input
                         type="text"
                         value={wc.cityZh}
                         onChange={(e) => updateWorldClock(wc.id, { cityZh: e.target.value })}
-                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-1.5 text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
+                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-1.5 text-xs text-white focus:border-[var(--scene-accent)] focus:outline-none"
                       />
                     </label>
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                        {t.settings.cityLabel} (EN)
-                      </span>
-                      <input
-                        type="text"
-                        value={wc.cityEn}
-                        onChange={(e) => updateWorldClock(wc.id, { cityEn: e.target.value })}
-                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-1.5 text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
-                      />
-                    </label>
-
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                        {t.settings.timeZoneLabel} ({isZh ? '常用' : 'Preset'})
+                        常用时区
                       </span>
                       <select
                         value={isPresetTz ? wc.timeZone : '__custom__'}
@@ -674,31 +598,29 @@ export function SettingsView() {
                             updateWorldClock(wc.id, { timeZone: e.target.value });
                           }
                         }}
-                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-elevated-bg)] px-3 py-1.5 text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
+                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-elevated-bg)] px-3 py-1.5 text-xs text-white focus:border-[var(--scene-accent)] focus:outline-none"
                       >
                         {COMMON_TIMEZONES.map((tz) => (
                           <option key={tz.value} value={tz.value}>
-                            {isZh ? tz.labelZh : tz.labelEn}
+                            {tz.labelZh}
                           </option>
                         ))}
                         {!isPresetTz && (
-                          <option value="__custom__">
-                            {isZh ? `自定义：${wc.timeZone}` : `Custom: ${wc.timeZone}`}
-                          </option>
+                          <option value="__custom__">自定义：{wc.timeZone}</option>
                         )}
                       </select>
                     </label>
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                        {t.settings.timeZoneLabel} (IANA)
+                        IANA 时区代码
                       </span>
                       <input
                         type="text"
                         value={wc.timeZone}
                         onChange={(e) => updateWorldClock(wc.id, { timeZone: e.target.value })}
                         placeholder="Asia/Shanghai"
-                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-1.5 font-mono text-xs text-[var(--glass-text)] focus:border-[var(--scene-accent)] focus:outline-none"
+                        className="w-full rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-1.5 font-mono text-xs text-white focus:border-[var(--scene-accent)] focus:outline-none"
                       />
                     </label>
                   </div>
@@ -719,8 +641,8 @@ export function SettingsView() {
                             className={cn(
                               'rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ease-out',
                               active
-                                ? 'bg-[var(--scene-accent)] text-white'
-                                : 'text-[var(--glass-text-secondary)] hover:text-[var(--glass-text)]'
+                                ? 'bg-white/18 text-white'
+                                : 'text-[var(--glass-text-secondary)] hover:text-white'
                             )}
                           >
                             {st.label}
@@ -735,7 +657,7 @@ export function SettingsView() {
           </div>
         </LiquidGlassSurface>
 
-        {/* 6. Data & Backup */}
+        {/* 5. Data, Opt-In Demo Stats & Backup */}
         <LiquidGlassSurface variant="frosted" className="rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)]">
@@ -746,7 +668,7 @@ export function SettingsView() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <GlassButton onClick={handleExportBackup}>
               <Download className="size-4" />
               {t.settings.exportBackup}
@@ -764,6 +686,28 @@ export function SettingsView() {
               {t.settings.importBackup}
             </GlassButton>
 
+            {hasDemoLogs ? (
+              <GlassButton
+                variant="default"
+                onClick={() => {
+                  clearDemoFocusLogs();
+                  pushToast('已清除演示统计数据', 'info');
+                }}
+              >
+                {t.settings.clearDemoData}
+              </GlassButton>
+            ) : (
+              <GlassButton
+                variant="ghost"
+                onClick={() => {
+                  loadDemoFocusLogs();
+                  pushToast('已载入演示统计数据（仅用于预览热力图）', 'info');
+                }}
+              >
+                {t.settings.loadDemoData}
+              </GlassButton>
+            )}
+
             <AlertDialog.Root>
               <AlertDialog.Trigger asChild>
                 <GlassButton variant="danger" className="sm:ml-auto">
@@ -777,7 +721,7 @@ export function SettingsView() {
                   className="fixed left-1/2 top-1/2 z-modal w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 outline-none"
                 >
                   <LiquidGlassSurface variant="elevated" className="anim-glass-enter rounded-3xl p-6">
-                    <AlertDialog.Title className="text-base font-semibold text-[var(--glass-text)]">
+                    <AlertDialog.Title className="text-base font-semibold text-white">
                       {t.settings.resetConfirmTitle}
                     </AlertDialog.Title>
                     <AlertDialog.Description className="text-pretty mt-2 text-xs leading-relaxed text-[var(--glass-text-secondary)]">
@@ -792,10 +736,7 @@ export function SettingsView() {
                           variant="danger"
                           onClick={() => {
                             resetAllData();
-                            pushToast(
-                              isZh ? '已恢复初始示例数据' : 'Restored demo workspace data',
-                              'info'
-                            );
+                            pushToast('已重置为纯净初始状态', 'info');
                           }}
                         >
                           {t.settings.confirmReset}

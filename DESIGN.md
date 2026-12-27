@@ -1,64 +1,47 @@
-# DESIGN.md — Studyfocusdeskskill Design System Contract
+# DESIGN.md — Studyfocusdeskskill 设计系统规范
 
-> Inspired by **Apple macOS 26 Tahoe Liquid Glass**, **Awwwards Liquid Glass UI**, and **ibelick/skills** (`baseline-ui`, `fixing-motion-performance`, `fixing-accessibility`).
+> 融合 **Apple Liquid Glass（单款烟色磨砂玻璃）**、**GlassBoard（大面板与全局磨砂参数联动）**、**Flocus（固定中轴沉浸专注）**、**Spirit City（真实桌面物件与光影互动）** 与 **Pomofocus（高效任务聚焦）**，全站采用纯简体中文界面与本地优先架构。
 
-## 1. Visual Identity & Aesthetic Principles
+## 1. 视觉原则
 
-- **Core Material**: Adaptive crystal Liquid Glass + Frosted Glass layered over calm photographic nature windows and a tactile 2.5D study desk.
-- **Restraint Over Flash**: NO purple/neon gradients, NO heavy glowing borders as primary affordances, NO cluttered card-on-card noise.
-- **Single Accent Per View**: Each scenic wallpaper supplies a serene `--scene-accent` (warm gold, bamboo jade, sunset amber, frost blue, sakura slate); focus modes use their own subtle semantic dot/ring color.
-- **Readable Contrast Always**: Bright scenic areas (`alpine_morning`, `sakura_lake`) are paired with subtle adaptive translucent backing fills and scrims so primary text always maintains strong legibility.
+- **单一极致材质**：移除多套玻璃主题，专注打磨唯一一款 **中性烟色磨砂玻璃（Smoked Frosted Glass）**，叠加细腻云母微噪点（Mica Noise Grain）、顶部高光边缘与柔和投影。
+- **克制留白**：首页只保留单一主钟卡片、左侧浮动导航栏与右上角极简工具胶囊；避免叠层玻璃框、重复描边、霓虹渐变或过度发光。
+- **唯一场景点缀色**：5 套自然风光窗景分别提供柔和的 `--scene-accent`（晨金、竹青、琥珀、霜蓝、樱灰）；专注模式通过语义圆点表达状态。
+- **全场景可读性**：默认烟色浓度 `--glass-opacity: 0.60`，文字 token 锁定高对比度层级，普通文字在亮暗窗景上均满足 **WCAG >= 4.5:1**。
+- **纯简体中文**：移除英文布局与语言切换器，保持中文排版节奏与语义清晰。
 
-## 2. Glass Surface Tiers
+## 2. 材质层级与 GlassBoard 全局联动参数
 
-| Token / Variant | Use Case | Backdrop Blur | Saturation | Border Highlight |
+| 变量 / 层级 | 用途 | 模糊 | 背景浓度 | 边缘高光 |
 | :--- | :--- | :--- | :--- | :--- |
-| `clear` (`.lg-clear`) | Floating status pills, world clock capsules, quick tooltips | `14px` | `155%` | 1px top/left soft white specular rim |
-| `frosted` (`.lg-frosted`) | Centered Pomodoro clock, left Workbench Sidebar, focus mode capsule bar | `calc(var(--glass-blur, 24px))` | `180%` | 1px specular edge + subtle inner sheen + optional static SVG refraction |
-| `elevated` (`.lg-elevated`) | Modals, Pen Box Studio, Extension Center, Command Palette, Furniture Drawer | `32px` | `190%` | Crisp inner bevel + soft depth shadow |
+| `--glass-blur` | 全局模糊度（设置中可调 `12–36px`） | 默认 `24px` | — | — |
+| `--glass-opacity` | 全局玻璃浓度（设置及「大面板」实时同步） | — | 默认 `0.60` | — |
+| `--glass-edge-strength` | 全局边缘高光强度 | — | — | 默认 `1.0` |
+| `clear` (`.lg-clear`) | 右上角工具胶囊、水杯局部提示 | `var(--glass-blur)` | `clamp(0.44, opacity*0.92, 0.80)` | `1px` 细腻顶/左高光 |
+| `frosted` (`.lg-frosted`) | 中央烟色磨砂主钟、左侧任务台 | `var(--glass-blur)` | `clamp(0.48, opacity, 0.84)` | `1px` 镜面高光 + 云母噪点 + 可选折射 |
+| `elevated` (`.lg-elevated`) | 大面板、笔盒工作室、快捷指令、弹窗、Toast | `var(--glass-blur)` | `clamp(0.78, opacity+0.24, 0.94)` | 清晰内高光 + 深景深阴影 |
 
-### Glass Tones
-- `adaptive` (default): Translucent tinted glass reacting gently to the active window wallpaper (`--scene-tint`).
-- `obsidian`: Low-glare smoked dark glass for deep late-night study sessions.
-- `warm-mist`: Soft warm frosted parchment glass pairing harmoniously with oak/walnut desks.
+## 3. 1:1 真实感书桌与统一光源
 
-## 3. Z-Index Scale (Fixed Semantic Layers)
+- **光源模型**：上方窗外柔和天光 + 左侧 3200K 建筑师台灯暖光（全幅径向衰减，不随侧栏边缘截断）。
+- **双层阴影**：所有桌面物件统一使用「紧贴接触阴影（contact occlusion）+ 向右前柔和投射阴影（cast shadow）」。
+- **台面与透视桌垫**：全幅实拍胡桃木/浅橡木/奶油岩板/哑光白桌板，配合 2.5D 透视羊毛毡或炭黑皮革桌垫（`perspective: 720px`, `rotateX(22deg)`，内置缝线、屏幕挂灯下照光池与左侧台灯掠射暖光）。
+- **联动物件**：
+  - **Studio Display / 双屏 / 复古 / 银色笔记本**：配备拉丝铝屏幕挂灯（ScreenBar）与胡桃木增高架、矮轴机械键盘和银色无线鼠标，实时显示本机时间、当前阶段（专注中/短休中/长休中/已暂停/待机）与预计结束时间。
+  - **桌面水杯**：独立木质杯垫 + 光学水色/蒸汽反馈，点击后仅在杯口弹出局部 `+1 · X/Y` 轻提示，不产生全局遮挡通知。
+  - **烟色亚克力笔盒**：点击弹出锚定速记浮层（避开显示器 `待机` 与时间区域），支持一键写入「桌面速记」并直达思维导图、自由绘图或完整笔记。
+  - **三地世界时钟**：深色烟熏玻璃底座（`bg-[#0e1116]/78`）保证暖木光斑之上清晰可读。
+  - **窗框与壁纸**：`modern-black` 采用对称超细 6px 建筑边框（无遮挡山景的竖梃）；5 套预设窗景在初始 DOM 同步挂载，纯 CSS `opacity`（`260ms ease-out`）无闪烁交叉淡化。
 
-No arbitrary `z-[999]` values allowed. Always use CSS variables or semantic tokens:
+## 4. 固定中轴与沉浸专注
 
-```css
---z-backdrop: 0;   /* Scenic nature wallpaper */
---z-window: 10;    /* Architectural window frame & light rays */
---z-desk: 20;      /* 2.5D desk surface, computer, cup, pen box, world clocks, decor */
---z-clock: 30;     /* Centered frosted Liquid Glass focus clock & ambient pills */
---z-sidebar: 40;   /* Left Workbench navigation rail */
---z-popover: 50;   /* Hover tips, world clock editors, ambient mixer, drawer */
---z-modal: 60;     /* Pen Box Studio, Focus Guard AlertDialog, Command Palette */
---z-toast: 70;     /* Transient glass toast notifications */
-```
+- 首页左侧任务台为固定定位悬浮层，点击「开始专注」后仅通过 `opacity` 自然淡出（鼠标移入或键盘聚焦即时恢复），不改变主内容区宽度。
+- 主钟各行高度与主操作按钮宽度（`w-[152px]`）在待机、运行、暂停、短休、长休全状态保持一致，确保切换瞬间 **时钟与显示器中轴位移 0px**（验收上限 `<= 2px`）。
+- Z-Index 固定语义层：`--z-backdrop (0)` / `--z-window (10)` / `--z-desk (20)` / `--z-clock (30)` / `--z-sidebar (40)` / `--z-popover (50)` / `--z-modal (60)` / `--z-toast (70)`。
 
-## 4. Typography Rules
+## 5. 排版与微交互规范
 
-- **Sans**: `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', sans-serif`
-- **Mono / Numerals**: `'JetBrains Mono', 'SF Mono', ui-monospace, monospace`
-- **Mandatory `tabular-nums`**: EVERY clock digit (`HH:MM:SS`), Pomodoro countdown, world clock, calendar date cell, hydration counter, word count, and analytics metric MUST use `tabular-nums` so digits never jitter horizontally.
-- **Wrapping**: Headings use `text-balance`; descriptions and notes use `text-pretty`. Dense sidebar labels use `truncate`.
-
-## 5. Motion & Performance Rules (`ibelick/skills/fixing-motion-performance`)
-
-1. Animate **compositor properties only**: `transform`, `opacity`.
-2. **NEVER** animate `width`, `height`, `top`, `left`, `margin`, `padding`, or large `backdrop-filter` blur radii continuously.
-3. Interaction feedback (`hover`, `active`, toggle, focus ring) must be `<= 200ms` with `ease-out`.
-4. Static SVG `<feDisplacementMap>` liquid refraction filter is defined once in `<LiquidGlassDefs />` — zero per-frame filter regeneration.
-5. Ambient loops (water ripples, steam wisps, bubbles, candle flicker, cat ear twitch) use lightweight GPU keyframes and pause when off-screen or when `prefers-reduced-motion` / `reduceMotionOverride` is active.
-6. Respect `prefers-reduced-transparency` with clean high-opacity solid frosted fallbacks.
-
-## 6. Accessibility & Component Craft (`ibelick/skills/fixing-accessibility`)
-
-- Use `cn()` (`clsx` + `tailwind-merge`) for conditional classes.
-- Use native `<button>`, `<a>`, `<input>` elements; NEVER use clickable `<div>`/`<span>` without keyboard semantics.
-- Every icon-only button MUST have a localized `aria-label`.
-- Use **Radix UI** primitives (`AlertDialog`, `Dialog`, `Switch`, `Tabs`, `Slider`, `Tooltip`) for keyboard, focus trap, and Escape dismissal.
-- Always use `AlertDialog` for destructive actions (delete focus mode, reset data, delete task/note) and Focus Mode App Guard confirmations.
-- Full-viewport shell MUST use `h-dvh` (never `h-screen`).
-- Respect `safe-area-inset` for fixed floating edges.
+- **字体**：无衬线 `Inter` / `SF Pro` / `PingFang SC`；等宽数字 `JetBrains Mono` / `SF Mono`。
+- **数字等宽**：所有倒计时、本机时间、世界时钟、统计与饮水计数强制启用 `tabular-nums`。
+- **微交互**：仅动画合成属性（`transform`, `opacity`）；Hover 上移 `2px`，Active 缩放 `0.98`，过渡时长 `120–180ms ease-out`。
+- **无障碍与偏好**：完整遵守 `prefers-reduced-motion`（含应用内覆写开关）与 `prefers-reduced-transparency`；破坏性操作与专注白名单拦截统一使用 Radix `AlertDialog`；全视口壳使用 `h-dvh`。

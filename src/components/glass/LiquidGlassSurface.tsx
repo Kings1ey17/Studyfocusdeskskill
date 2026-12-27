@@ -65,14 +65,14 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
         ref={ref}
         type={type}
         className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45',
+          'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
           size === 'sm' && 'h-8 px-3 text-xs',
           size === 'md' && 'h-9 px-4 text-sm',
           size === 'icon' && 'size-9 p-0',
           variant === 'default' &&
             'border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text)] hover:bg-[var(--glass-surface-hover)]',
           variant === 'accent' &&
-            'border border-white/30 bg-[var(--scene-accent)] text-white shadow-sm hover:brightness-105',
+            'border border-white/25 bg-[var(--scene-accent)] text-[#0d1015] font-semibold shadow-sm hover:brightness-105',
           variant === 'ghost' &&
             'border border-transparent bg-transparent text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]',
           variant === 'danger' &&

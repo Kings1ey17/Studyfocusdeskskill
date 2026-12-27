@@ -111,13 +111,13 @@ export function ConnectorGlyph({ iconKey, accentColor, className }: ConnectorGly
   }
 }
 
-export const CONNECTOR_ICON_KEYS: Array<{ key: ConnectorIconKey; labelZh: string; labelEn: string }> = [
-  { key: 'google', labelZh: 'Google', labelEn: 'Google' },
-  { key: 'chatgpt', labelZh: 'ChatGPT', labelEn: 'ChatGPT' },
-  { key: 'gemini', labelZh: 'Gemini', labelEn: 'Gemini' },
-  { key: 'github', labelZh: 'GitHub', labelEn: 'GitHub' },
-  { key: 'notion', labelZh: 'Notion', labelEn: 'Notion' },
-  { key: 'globe', labelZh: '网页', labelEn: 'Web' },
-  { key: 'terminal', labelZh: '终端', labelEn: 'Terminal' },
-  { key: 'app', labelZh: '应用', labelEn: 'App' },
+export const CONNECTOR_ICON_KEYS: Array<{ key: ConnectorIconKey; labelZh: string }> = [
+  { key: 'google', labelZh: 'Google' },
+  { key: 'chatgpt', labelZh: 'ChatGPT' },
+  { key: 'gemini', labelZh: 'Gemini' },
+  { key: 'github', labelZh: 'GitHub' },
+  { key: 'notion', labelZh: 'Notion' },
+  { key: 'globe', labelZh: '网页' },
+  { key: 'terminal', labelZh: '终端' },
+  { key: 'app', labelZh: '应用' },
 ];

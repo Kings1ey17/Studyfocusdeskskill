@@ -6,12 +6,14 @@ import type {
   ComputerStyle,
   CupStyle,
   DeskDecorItem,
+  DeskMatStyle,
   DeskSurfaceStyle,
   ExtensionId,
   ExtensionManifest,
   FocusModeProfile,
   FocusSessionLog,
   FurnitureConfig,
+  GlassBoardWorkspace,
   HydrationState,
   NavRoute,
   PenBoxDrawingDoc,
@@ -43,11 +45,9 @@ function createDefaultFocusModes(): FocusModeProfile[] {
     {
       id: 'deep-focus',
       nameZh: '深度专注',
-      nameEn: 'Deep Focus',
       descriptionZh: '仅放行核心 AI/检索工具，静音饮水提醒音效并柔和压暗窗景。',
-      descriptionEn: 'Only core study tools allowed. Visual-only hydration alerts and dimmed backdrop.',
       icon: 'brain',
-      color: '#5b8def',
+      color: '#6b94e8',
       isBuiltIn: true,
       focusMinutes: 50,
       shortBreakMinutes: 10,
@@ -64,9 +64,7 @@ function createDefaultFocusModes(): FocusModeProfile[] {
     {
       id: 'standard-study',
       nameZh: '常规学习',
-      nameEn: 'Standard Study',
       descriptionZh: '经典 25/5 番茄节奏，平衡高效专注与饮水护眼提醒。',
-      descriptionEn: 'Classic 25/5 Pomodoro cadence with balanced breaks and hydration cues.',
       icon: 'sparkles',
       color: '#d9913b',
       isBuiltIn: true,
@@ -85,11 +83,9 @@ function createDefaultFocusModes(): FocusModeProfile[] {
     {
       id: 'light-reading',
       nameZh: '轻度阅读',
-      nameEn: 'Light Reading',
       descriptionZh: '温和 40 分钟阅读节律，开放所有参考入口，保留柔光氛围。',
-      descriptionEn: 'Gentle 40-minute reading sessions with all reference apps open.',
       icon: 'book',
-      color: '#5fa378',
+      color: '#63a87d',
       isBuiltIn: true,
       focusMinutes: 40,
       shortBreakMinutes: 8,
@@ -106,11 +102,9 @@ function createDefaultFocusModes(): FocusModeProfile[] {
     {
       id: 'free-break',
       nameZh: '自由休息',
-      nameEn: 'Relax & Break',
       descriptionZh: '放松片刻，补充水分、远眺窗外风景或整理桌面灵感。',
-      descriptionEn: 'Unwind, hydrate, gaze outside the window, or tidy up ideas.',
       icon: 'coffee',
-      color: '#de8352',
+      color: '#e08959',
       isBuiltIn: true,
       focusMinutes: 15,
       shortBreakMinutes: 5,
@@ -131,8 +125,8 @@ function createDefaultDecor(): DeskDecorItem[] {
   return [
     { id: 'decor-lamp', type: 'lamp', enabled: true, slot: 0, active: true },
     { id: 'decor-plant', type: 'plant', enabled: true, slot: 1 },
-    { id: 'decor-vinyl', type: 'vinyl', enabled: true, slot: 2, active: false },
-    { id: 'decor-books', type: 'books', enabled: true, slot: 3 },
+    { id: 'decor-books', type: 'books', enabled: true, slot: 2 },
+    { id: 'decor-vinyl', type: 'vinyl', enabled: true, slot: 3, active: false },
     { id: 'decor-cat', type: 'cat', enabled: true, slot: 4 },
     { id: 'decor-candle', type: 'candle', enabled: false, slot: 5, active: true },
   ];
@@ -143,8 +137,9 @@ function createDefaultFurniture(): FurnitureConfig {
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
     windowFrame: 'modern-black',
-    deskSurface: 'light-oak',
-    computerStyle: 'silver-laptop',
+    deskSurface: 'walnut',
+    deskMatStyle: 'wool-felt',
+    computerStyle: 'studio-display',
     cupStyle: 'clear-glass',
     penBoxStyle: 'frosted-acrylic',
     decorItems: createDefaultDecor(),
@@ -153,9 +148,9 @@ function createDefaultFurniture(): FurnitureConfig {
 
 function createDefaultWorldClocks(): WorldClockConfig[] {
   return [
-    { id: 'wc-1', cityZh: '北京', cityEn: 'Beijing', timeZone: 'Asia/Shanghai', style: 'pill' },
-    { id: 'wc-2', cityZh: '温哥华', cityEn: 'Vancouver', timeZone: 'America/Vancouver', style: 'pill' },
-    { id: 'wc-3', cityZh: '东京', cityEn: 'Tokyo', timeZone: 'Asia/Tokyo', style: 'pill' },
+    { id: 'wc-1', cityZh: '北京', timeZone: 'Asia/Shanghai', style: 'pill' },
+    { id: 'wc-2', cityZh: '温哥华', timeZone: 'America/Vancouver', style: 'pill' },
+    { id: 'wc-3', cityZh: '东京', timeZone: 'Asia/Tokyo', style: 'pill' },
   ];
 }
 
@@ -204,31 +199,49 @@ function createDefaultStudyFolders(): StudyFolder[] {
   return [
     {
       id: 'folder-main',
-      name: 'Study Vault',
+      name: '学习资料库',
       path: '~/Documents/StudyVault',
       pinned: true,
     },
   ];
 }
 
+function createDefaultWorkspaces(): GlassBoardWorkspace[] {
+  return [
+    {
+      id: 'ws-research',
+      name: '论文研读工作区',
+      description: '开启深度专注模式，并直达 Gemini、Google 与学习资料库。',
+      connectorIds: ['gemini', 'google'],
+      folderIds: ['folder-main'],
+      focusModeId: 'deep-focus',
+    },
+    {
+      id: 'ws-dev',
+      name: '工程开发工作区',
+      description: '切换常规学习节奏，联动 GitHub 与 ChatGPT 协同开发。',
+      connectorIds: ['github', 'chatgpt'],
+      folderIds: ['folder-main'],
+      focusModeId: 'standard-study',
+    },
+  ];
+}
+
 function createDefaultReminderLists(): ReminderList[] {
   return [
-    { id: 'list-study', nameZh: '日常学习', nameEn: 'Study', color: '#5b8def', icon: 'book' },
-    { id: 'list-research', nameZh: '论文与项目', nameEn: 'Projects', color: '#5fa378', icon: 'flask' },
-    { id: 'list-exam', nameZh: '考试冲刺', nameEn: 'Exams', color: '#de8352', icon: 'graduation' },
+    { id: 'list-study', nameZh: '日常学习', color: '#6b94e8', icon: 'book' },
+    { id: 'list-research', nameZh: '论文与项目', color: '#63a87d', icon: 'flask' },
+    { id: 'list-exam', nameZh: '考试冲刺', color: '#e08959', icon: 'graduation' },
   ];
 }
 
 function createDefaultTasks(): ReminderTask[] {
-  const now = new Date();
-  const today = toDateKey(now);
-  const tomorrow = addDaysKey(now, 1);
-  const twoDays = addDaysKey(now, 2);
+  const today = toDateKey(new Date());
   return [
     {
       id: 'task-1',
-      title: '精读论文第 3 章并整理思维导图',
-      notes: '点击桌面笔盒 → 思维导图记录关键公式与假设。',
+      title: '精读论文第 3 章并整理要点',
+      notes: '点击桌面笔盒可随时快速记一笔灵感或打开思维导图。',
       listId: 'list-research',
       dueDate: today,
       dueTime: '14:30',
@@ -236,14 +249,14 @@ function createDefaultTasks(): ReminderTask[] {
       priority: 'high',
       completed: false,
       completedAt: null,
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
+      createdAt: new Date(Date.now() - 3600000).toISOString(),
       estimatedPomodoros: 3,
-      completedPomodoros: 1,
+      completedPomodoros: 0,
     },
     {
       id: 'task-2',
       title: '复习线性代数特征值与 SVD 分解',
-      notes: '完成 5 道课后推导练习，整理错题卡。',
+      notes: '完成核心推导练习，把易错步骤记入学习笔记。',
       listId: 'list-exam',
       dueDate: today,
       dueTime: '19:00',
@@ -251,63 +264,18 @@ function createDefaultTasks(): ReminderTask[] {
       priority: 'medium',
       completed: false,
       completedAt: null,
-      createdAt: new Date(Date.now() - 72000000).toISOString(),
+      createdAt: new Date(Date.now() - 1800000).toISOString(),
       estimatedPomodoros: 2,
       completedPomodoros: 0,
-    },
-    {
-      id: 'task-3',
-      title: '搭建本周英语听力与影子跟读笔记',
-      notes: '控制在 25 分钟一个番茄钟内完成。',
-      listId: 'list-study',
-      dueDate: tomorrow,
-      dueTime: '09:30',
-      flagged: false,
-      priority: 'low',
-      completed: false,
-      completedAt: null,
-      createdAt: new Date(Date.now() - 50000000).toISOString(),
-      estimatedPomodoros: 1,
-      completedPomodoros: 0,
-    },
-    {
-      id: 'task-4',
-      title: '整理系统架构草图并导出到学习文件夹',
-      notes: '可在自由绘图白板中使用手绘草图表达模块边界。',
-      listId: 'list-research',
-      dueDate: twoDays,
-      dueTime: '16:00',
-      flagged: true,
-      priority: 'medium',
-      completed: false,
-      completedAt: null,
-      createdAt: new Date(Date.now() - 40000000).toISOString(),
-      estimatedPomodoros: 2,
-      completedPomodoros: 0,
-    },
-    {
-      id: 'task-5',
-      title: '设定今日窗景与专注白噪音组合',
-      notes: '晨雾阿尔卑斯 + 轻柔松风体验很棒。',
-      listId: 'list-study',
-      dueDate: today,
-      dueTime: '08:30',
-      flagged: false,
-      priority: 'none',
-      completed: true,
-      completedAt: new Date(Date.now() - 3600000).toISOString(),
-      createdAt: new Date(Date.now() - 90000000).toISOString(),
-      estimatedPomodoros: 1,
-      completedPomodoros: 1,
     },
   ];
 }
 
-function createSeedFocusLogs(): FocusSessionLog[] {
+/** Explicit opt-in demo focus logs (never loaded automatically on clean launch). */
+function createDemoFocusLogs(): FocusSessionLog[] {
   const logs: FocusSessionLog[] = [];
   const now = new Date();
   const modeIds = ['standard-study', 'deep-focus', 'light-reading'];
-  // Deterministic soft pattern over last 35 days so heatmap looks lively on first visit
   for (let i = 34; i >= 0; i--) {
     const date = addDaysKey(now, -i);
     const seed = (i * 7 + 3) % 5;
@@ -316,12 +284,13 @@ function createSeedFocusLogs(): FocusSessionLog[] {
     for (let c = 0; c < count; c++) {
       const modeId = modeIds[(i + c) % modeIds.length];
       logs.push({
-        id: `seed-${date}-${c}`,
+        id: `demo-${date}-${c}`,
         date,
         durationMinutes: modeId === 'deep-focus' ? 50 : modeId === 'light-reading' ? 40 : 25,
         focusModeId: modeId,
         taskId: c === 0 ? 'task-1' : null,
         completedAt: `${date}T${String(9 + c * 2).padStart(2, '0')}:30:00.000Z`,
+        isDemo: true,
       });
     }
   }
@@ -343,27 +312,27 @@ function createDefaultMindMaps(): PenBoxMindMapDoc[] {
         {
           id: 'n-1',
           position: { x: 340, y: 60 },
-          data: { label: '监督学习', color: '#5b8def' },
+          data: { label: '监督学习', color: '#6b94e8' },
         },
         {
           id: 'n-2',
           position: { x: 340, y: 180 },
-          data: { label: '无监督学习', color: '#5fa378' },
+          data: { label: '无监督学习', color: '#63a87d' },
         },
         {
           id: 'n-3',
           position: { x: 340, y: 300 },
-          data: { label: '表示与优化', color: '#de8352' },
+          data: { label: '表示与优化', color: '#e08959' },
         },
         {
           id: 'n-1a',
           position: { x: 600, y: 20 },
-          data: { label: '线性回归 / 分类', color: '#5b8def' },
+          data: { label: '线性回归 / 分类', color: '#6b94e8' },
         },
         {
           id: 'n-1b',
           position: { x: 600, y: 100 },
-          data: { label: 'Transformer', color: '#5b8def' },
+          data: { label: 'Transformer', color: '#6b94e8' },
         },
       ],
       edges: [
@@ -392,44 +361,11 @@ function createDefaultDrawings(): PenBoxDrawingDoc[] {
 function createDefaultNotes(): PenBoxNoteDoc[] {
   return [
     {
-      id: 'note-1',
-      title: '深度专注学习法则',
-      tags: ['方法论', '专注'],
+      id: 'note-quick',
+      title: '桌面速记',
+      tags: ['速记', '灵感'],
       updatedAt: new Date().toISOString(),
-      content: `# 深度专注学习法则
-
-> 一次只推进一件重要任务，让桌面保持安静与秩序。
-
-## 今日核心目标
-- [x] 选择适合此刻心境的窗外风景
-- [ ] 完成一个 **50 分钟深度专注** 区块
-- [ ] 在饮水提醒出现时起身补充水分并远眺 20 秒
-
-## 番茄钟复盘模板
-\`\`\`text
-阶段目标：
-核心收获：
-遇到的干扰：
-下一步最小行动：
-\`\`\`
-
-点击右上角即可将笔记导出为 \`.md\` 文件并保存到你的 **学习文件夹**。`,
-    },
-    {
-      id: 'note-2',
-      title: '线性代数要点速查',
-      tags: ['数学', '考试'],
-      updatedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
-      content: `# 线性代数要点速查
-
-## 特征值与特征向量
-对于方阵 A，若存在非零向量 v 与标量 λ 满足 \`Av = λv\`：
-1. 求特征多项式 \`det(A - λI) = 0\`
-2. 解齐次线性方程组 \`(A - λI)v = 0\`
-
-## SVD 奇异值分解
-- 任意矩阵可分解为 \`U · Σ · Vᵀ\`
-- 几何意义：旋转 → 缩放 → 再旋转`,
+      content: `# 桌面速记\n\n点击首页书桌右侧的**笔盒**即可直接追加一条新想法到这里。\n`,
     },
   ];
 }
@@ -440,13 +376,13 @@ function createDefaultHydration(): HydrationState {
     enabled: true,
     intervalMinutes: 45,
     dailyGoalCups: 8,
-    todayCups: 3,
+    todayCups: 0,
     todayDate: todayKey(),
-    lastDrinkAt: now - 1000 * 60 * 18,
+    lastDrinkAt: now,
     reminderDue: false,
     soundEnabled: true,
     eyeCare202020Enabled: true,
-    lastEyeBreakAt: now - 1000 * 60 * 8,
+    lastEyeBreakAt: now,
     eyeBreakDue: false,
   };
 }
@@ -465,9 +401,9 @@ function createDefaultSoundscape(): SoundscapeState {
 
 function createDefaultSettings(): AppSettings {
   return {
-    language: 'zh-CN',
-    glassTone: 'adaptive',
     glassBlurStrength: 24,
+    glassOpacity: 0.60,
+    glassEdgeStrength: 1.0,
     liquidRefractionEnabled: true,
     reduceMotionOverride: false,
     soundEffectsEnabled: true,
@@ -483,12 +419,17 @@ function createDefaultEnabledExtensions(): Record<string, boolean> {
   return map;
 }
 
+function isLegacySeedLog(log: FocusSessionLog): boolean {
+  return typeof log.id === 'string' && log.id.startsWith('seed-');
+}
+
 export interface WorkspaceState {
   // Navigation & UI overlays
   activeRoute: NavRoute;
   sidebarCollapsed: boolean;
   furnitureDrawerOpen: boolean;
   commandPaletteOpen: boolean;
+  glassBoardOpen: boolean;
   mixerOpen: boolean;
   penBoxModalOpen: boolean;
   penBoxActiveTab: 'mindmap' | 'drawing' | 'notes';
@@ -503,6 +444,7 @@ export interface WorkspaceState {
   reminderLists: ReminderList[];
   tasks: ReminderTask[];
   connectors: AppConnector[];
+  workspaces: GlassBoardWorkspace[];
   studyFolders: StudyFolder[];
   hydration: HydrationState;
   soundscape: SoundscapeState;
@@ -519,6 +461,7 @@ export interface WorkspaceState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setFurnitureDrawerOpen: (open: boolean) => void;
   setCommandPaletteOpen: (open: boolean) => void;
+  setGlassBoardOpen: (open: boolean) => void;
   setMixerOpen: (open: boolean) => void;
   openPenBoxStudio: (tab?: 'mindmap' | 'drawing' | 'notes') => void;
   closePenBoxStudio: () => void;
@@ -547,6 +490,7 @@ export interface WorkspaceState {
   setWallpaper: (id: WallpaperId, customDataUrl?: string | null) => void;
   setWindowFrame: (frame: WindowFrameStyle) => void;
   setDeskSurface: (surface: DeskSurfaceStyle) => void;
+  setDeskMatStyle: (mat: DeskMatStyle) => void;
   setComputerStyle: (style: ComputerStyle) => void;
   setCupStyle: (style: CupStyle) => void;
   setPenBoxStyle: (style: PenBoxStyle) => void;
@@ -578,21 +522,28 @@ export interface WorkspaceState {
   toggleTaskFlag: (id: string) => void;
   deleteTask: (id: string) => void;
 
-  // Connectors & Study Folders
+  // Connectors, GlassBoard Workspaces & Study Folders
   addConnector: (connector: Omit<AppConnector, 'id'>) => string;
   updateConnector: (id: string, patch: Partial<Omit<AppConnector, 'id'>>) => void;
   deleteConnector: (id: string) => void;
+  addWorkspace: (ws: Omit<GlassBoardWorkspace, 'id'>) => string;
+  deleteWorkspace: (id: string) => void;
   addStudyFolder: (folder: Omit<StudyFolder, 'id'>) => string;
   deleteStudyFolder: (id: string) => void;
   toggleStudyFolderPin: (id: string) => void;
 
-  // Pen Box Documents
+  // Pen Box Documents & Quick Note
   upsertMindMap: (doc: PenBoxMindMapDoc) => void;
   deleteMindMap: (id: string) => void;
   upsertDrawing: (doc: PenBoxDrawingDoc) => void;
   deleteDrawing: (id: string) => void;
   upsertNote: (doc: PenBoxNoteDoc) => void;
   deleteNote: (id: string) => void;
+  quickAddPenBoxNote: (text: string) => void;
+
+  // Analytics Demo Data (Explicit Opt-In)
+  loadDemoFocusLogs: () => void;
+  clearDemoFocusLogs: () => void;
 
   // Extensions
   setExtensionEnabled: (id: ExtensionId, enabled: boolean) => void;
@@ -625,6 +576,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       sidebarCollapsed: false,
       furnitureDrawerOpen: false,
       commandPaletteOpen: false,
+      glassBoardOpen: false,
       mixerOpen: false,
       penBoxModalOpen: false,
       penBoxActiveTab: 'mindmap',
@@ -648,10 +600,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       reminderLists: createDefaultReminderLists(),
       tasks: createDefaultTasks(),
       connectors: createDefaultConnectors(),
+      workspaces: createDefaultWorkspaces(),
       studyFolders: createDefaultStudyFolders(),
       hydration: createDefaultHydration(),
       soundscape: createDefaultSoundscape(),
-      focusLogs: createSeedFocusLogs(),
+      focusLogs: [],
       mindMaps: createDefaultMindMaps(),
       drawings: createDefaultDrawings(),
       notes: createDefaultNotes(),
@@ -663,6 +616,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
       setFurnitureDrawerOpen: (open) => set({ furnitureDrawerOpen: open }),
       setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+      setGlassBoardOpen: (open) => set({ glassBoardOpen: open }),
       setMixerOpen: (open) => set({ mixerOpen: open }),
       openPenBoxStudio: (tab) =>
         set((s) => ({
@@ -751,14 +705,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         return { completedPhase, focusCompletedMinutes };
       },
 
-      startTimer: () => {
-        const state = get();
-        const mode = state.focusModes.find((m) => m.id === state.timer.activeFocusModeId);
-        set((s) => ({
-          timer: { ...s.timer, isRunning: true },
-          sidebarCollapsed: mode?.immersiveHideSidebar ? true : s.sidebarCollapsed,
-        }));
-      },
+      // Keep sidebar width untouched so clock & desk computer stay locked on a fixed central axis
+      startTimer: () => set((s) => ({ timer: { ...s.timer, isRunning: true } })),
 
       pauseTimer: () => set((s) => ({ timer: { ...s.timer, isRunning: false } })),
 
@@ -806,6 +754,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       setTimerPhase: (phase) => {
         const state = get();
+        if (state.timer.mode === 'pomodoro' && state.timer.phase === phase) return;
         const mode = state.focusModes.find((m) => m.id === state.timer.activeFocusModeId);
         const seconds = getPhaseSeconds(mode, phase);
         set((s) => ({
@@ -825,6 +774,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       setActiveFocusMode: (modeId) => {
         const state = get();
+        // Bug fix: re-selecting the already active mode must never reset an active or paused timer
+        if (modeId === state.timer.activeFocusModeId) return;
         const mode = state.focusModes.find((m) => m.id === modeId);
         if (!mode) return;
         const seconds = getPhaseSeconds(mode, 'focus');
@@ -847,7 +798,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             totalPhaseSeconds: seconds,
             isRunning: false,
           },
-          sidebarCollapsed: mode.immersiveHideSidebar ? true : state.sidebarCollapsed,
         });
       },
 
@@ -911,6 +861,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set((s) => ({ furniture: { ...s.furniture, windowFrame } })),
       setDeskSurface: (deskSurface) =>
         set((s) => ({ furniture: { ...s.furniture, deskSurface } })),
+      setDeskMatStyle: (deskMatStyle) =>
+        set((s) => ({ furniture: { ...s.furniture, deskMatStyle } })),
       setComputerStyle: (computerStyle) =>
         set((s) => ({ furniture: { ...s.furniture, computerStyle } })),
       setCupStyle: (cupStyle) => set((s) => ({ furniture: { ...s.furniture, cupStyle } })),
@@ -1120,7 +1072,20 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             ...m,
             allowedAppIds: m.allowedAppIds.filter((appId) => appId !== id),
           })),
+          workspaces: s.workspaces.map((ws) => ({
+            ...ws,
+            connectorIds: ws.connectorIds.filter((cid) => cid !== id),
+          })),
         })),
+
+      addWorkspace: (ws) => {
+        const id = makeId('ws');
+        set((s) => ({ workspaces: [...s.workspaces, { ...ws, id }] }));
+        return id;
+      },
+
+      deleteWorkspace: (id) =>
+        set((s) => ({ workspaces: s.workspaces.filter((ws) => ws.id !== id) })),
 
       addStudyFolder: (folder) => {
         const id = makeId('folder');
@@ -1129,7 +1094,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
 
       deleteStudyFolder: (id) =>
-        set((s) => ({ studyFolders: s.studyFolders.filter((f) => f.id !== id) })),
+        set((s) => ({
+          studyFolders: s.studyFolders.filter((f) => f.id !== id),
+          workspaces: s.workspaces.map((ws) => ({
+            ...ws,
+            folderIds: ws.folderIds.filter((fid) => fid !== id),
+          })),
+        })),
 
       toggleStudyFolderPin: (id) =>
         set((s) => ({
@@ -1172,6 +1143,52 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       deleteNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
 
+      quickAddPenBoxNote: (text) => {
+        const clean = text.trim();
+        if (!clean) return;
+        const now = new Date();
+        const stamp = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const dateLabel = `${now.getMonth() + 1}/${now.getDate()}`;
+        const line = `- **${dateLabel} ${stamp}** ${clean}`;
+        set((s) => {
+          const existing = s.notes.find((n) => n.id === 'note-quick');
+          if (existing) {
+            return {
+              notes: s.notes.map((n) =>
+                n.id === 'note-quick'
+                  ? {
+                      ...n,
+                      updatedAt: now.toISOString(),
+                      content: `${n.content.trimEnd()}\n${line}\n`,
+                    }
+                  : n
+              ),
+            };
+          }
+          const created: PenBoxNoteDoc = {
+            id: 'note-quick',
+            title: '桌面速记',
+            tags: ['速记', '灵感'],
+            updatedAt: now.toISOString(),
+            content: `# 桌面速记\n\n${line}\n`,
+          };
+          return { notes: [created, ...s.notes] };
+        });
+      },
+
+      loadDemoFocusLogs: () =>
+        set((s) => ({
+          focusLogs: [
+            ...s.focusLogs.filter((l) => !l.isDemo && !isLegacySeedLog(l)),
+            ...createDemoFocusLogs(),
+          ],
+        })),
+
+      clearDemoFocusLogs: () =>
+        set((s) => ({
+          focusLogs: s.focusLogs.filter((l) => !l.isDemo && !isLegacySeedLog(l)),
+        })),
+
       setExtensionEnabled: (id, enabled) =>
         set((s) => ({
           enabledExtensions: { ...s.enabledExtensions, [id]: enabled },
@@ -1212,7 +1229,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       exportBackupJson: () => {
         const s = get();
         const payload = {
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           furniture: s.furniture,
           worldClocks: s.worldClocks,
@@ -1220,9 +1237,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           reminderLists: s.reminderLists,
           tasks: s.tasks,
           connectors: s.connectors,
+          workspaces: s.workspaces,
           studyFolders: s.studyFolders,
           hydration: s.hydration,
-          focusLogs: s.focusLogs,
+          focusLogs: s.focusLogs.filter((l) => !l.isDemo && !isLegacySeedLog(l)),
           mindMaps: s.mindMaps,
           drawings: s.drawings,
           notes: s.notes,
@@ -1235,20 +1253,32 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       importBackupJson: (raw) => {
         try {
-          const data = JSON.parse(raw) as Partial<WorkspaceState>;
+          const data = JSON.parse(raw) as Partial<WorkspaceState> & {
+            settings?: Partial<AppSettings>;
+            furniture?: Partial<FurnitureConfig>;
+          };
           if (!data || typeof data !== 'object') {
-            return { ok: false, error: '无效的备份数据 / Invalid backup JSON' };
+            return { ok: false, error: '无效的备份 JSON 数据' };
           }
           set((s) => ({
-            furniture: data.furniture ?? s.furniture,
+            furniture: data.furniture
+              ? {
+                  ...s.furniture,
+                  ...data.furniture,
+                  deskMatStyle: data.furniture.deskMatStyle ?? s.furniture.deskMatStyle,
+                }
+              : s.furniture,
             worldClocks: Array.isArray(data.worldClocks) ? data.worldClocks : s.worldClocks,
             focusModes: Array.isArray(data.focusModes) ? data.focusModes : s.focusModes,
             reminderLists: Array.isArray(data.reminderLists) ? data.reminderLists : s.reminderLists,
             tasks: Array.isArray(data.tasks) ? data.tasks : s.tasks,
             connectors: Array.isArray(data.connectors) ? data.connectors : s.connectors,
+            workspaces: Array.isArray(data.workspaces) ? data.workspaces : s.workspaces,
             studyFolders: Array.isArray(data.studyFolders) ? data.studyFolders : s.studyFolders,
             hydration: data.hydration ?? s.hydration,
-            focusLogs: Array.isArray(data.focusLogs) ? data.focusLogs : s.focusLogs,
+            focusLogs: Array.isArray(data.focusLogs)
+              ? data.focusLogs.filter((l) => !isLegacySeedLog(l))
+              : s.focusLogs,
             mindMaps: Array.isArray(data.mindMaps) ? data.mindMaps : s.mindMaps,
             drawings: Array.isArray(data.drawings) ? data.drawings : s.drawings,
             notes: Array.isArray(data.notes) ? data.notes : s.notes,
@@ -1256,11 +1286,43 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             customExtensions: Array.isArray(data.customExtensions)
               ? data.customExtensions
               : s.customExtensions,
-            settings: data.settings ? { ...s.settings, ...data.settings } : s.settings,
+            settings: data.settings
+              ? {
+                  ...s.settings,
+                  glassBlurStrength:
+                    typeof data.settings.glassBlurStrength === 'number'
+                      ? data.settings.glassBlurStrength
+                      : s.settings.glassBlurStrength,
+                  glassOpacity:
+                    typeof data.settings.glassOpacity === 'number'
+                      ? data.settings.glassOpacity
+                      : s.settings.glassOpacity,
+                  glassEdgeStrength:
+                    typeof data.settings.glassEdgeStrength === 'number'
+                      ? data.settings.glassEdgeStrength
+                      : s.settings.glassEdgeStrength,
+                  liquidRefractionEnabled:
+                    typeof data.settings.liquidRefractionEnabled === 'boolean'
+                      ? data.settings.liquidRefractionEnabled
+                      : s.settings.liquidRefractionEnabled,
+                  reduceMotionOverride:
+                    typeof data.settings.reduceMotionOverride === 'boolean'
+                      ? data.settings.reduceMotionOverride
+                      : s.settings.reduceMotionOverride,
+                  soundEffectsEnabled:
+                    typeof data.settings.soundEffectsEnabled === 'boolean'
+                      ? data.settings.soundEffectsEnabled
+                      : s.settings.soundEffectsEnabled,
+                  clock24Hour:
+                    typeof data.settings.clock24Hour === 'boolean'
+                      ? data.settings.clock24Hour
+                      : s.settings.clock24Hour,
+                }
+              : s.settings,
           }));
           return { ok: true };
         } catch {
-          return { ok: false, error: 'JSON 解析失败 / Failed to parse backup file' };
+          return { ok: false, error: '备份文件 JSON 解析失败' };
         }
       },
 
@@ -1269,6 +1331,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const def = modes[1];
         set({
           activeRoute: 'home',
+          sidebarCollapsed: false,
           furniture: createDefaultFurniture(),
           worldClocks: createDefaultWorldClocks(),
           focusModes: modes,
@@ -1286,10 +1349,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           reminderLists: createDefaultReminderLists(),
           tasks: createDefaultTasks(),
           connectors: createDefaultConnectors(),
+          workspaces: createDefaultWorkspaces(),
           studyFolders: createDefaultStudyFolders(),
           hydration: createDefaultHydration(),
           soundscape: createDefaultSoundscape(),
-          focusLogs: createSeedFocusLogs(),
+          focusLogs: [],
           mindMaps: createDefaultMindMaps(),
           drawings: createDefaultDrawings(),
           notes: createDefaultNotes(),
@@ -1300,7 +1364,61 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
     }),
     {
-      name: 'studyfocusdeskskill-v1',
+      name: 'studyfocusdeskskill-v2',
+      version: 2,
+      migrate: (persisted: unknown) => {
+        const p = (persisted ?? {}) as Partial<WorkspaceState> & {
+          settings?: Partial<AppSettings>;
+          furniture?: Partial<FurnitureConfig>;
+        };
+        const defFurniture = createDefaultFurniture();
+        const defSettings = createDefaultSettings();
+        return {
+          ...p,
+          furniture: {
+            ...defFurniture,
+            ...(p.furniture ?? {}),
+            deskMatStyle: p.furniture?.deskMatStyle ?? defFurniture.deskMatStyle,
+          },
+          settings: {
+            glassBlurStrength:
+              typeof p.settings?.glassBlurStrength === 'number'
+                ? p.settings.glassBlurStrength
+                : defSettings.glassBlurStrength,
+            glassOpacity:
+              typeof p.settings?.glassOpacity === 'number'
+                ? p.settings.glassOpacity
+                : defSettings.glassOpacity,
+            glassEdgeStrength:
+              typeof p.settings?.glassEdgeStrength === 'number'
+                ? p.settings.glassEdgeStrength
+                : defSettings.glassEdgeStrength,
+            liquidRefractionEnabled:
+              typeof p.settings?.liquidRefractionEnabled === 'boolean'
+                ? p.settings.liquidRefractionEnabled
+                : defSettings.liquidRefractionEnabled,
+            reduceMotionOverride:
+              typeof p.settings?.reduceMotionOverride === 'boolean'
+                ? p.settings.reduceMotionOverride
+                : defSettings.reduceMotionOverride,
+            soundEffectsEnabled:
+              typeof p.settings?.soundEffectsEnabled === 'boolean'
+                ? p.settings.soundEffectsEnabled
+                : defSettings.soundEffectsEnabled,
+            clock24Hour:
+              typeof p.settings?.clock24Hour === 'boolean'
+                ? p.settings.clock24Hour
+                : defSettings.clock24Hour,
+          },
+          workspaces:
+            Array.isArray(p.workspaces) && p.workspaces.length > 0
+              ? p.workspaces
+              : createDefaultWorkspaces(),
+          focusLogs: Array.isArray(p.focusLogs)
+            ? p.focusLogs.filter((l) => !isLegacySeedLog(l))
+            : [],
+        } as WorkspaceState;
+      },
       partialize: (state) => ({
         furniture: state.furniture,
         worldClocks: state.worldClocks,
@@ -1309,6 +1427,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         reminderLists: state.reminderLists,
         tasks: state.tasks,
         connectors: state.connectors,
+        workspaces: state.workspaces,
         studyFolders: state.studyFolders,
         hydration: state.hydration,
         soundscape: state.soundscape,

@@ -1,70 +1,61 @@
 # Studyfocusdeskskill
 
-> 液态玻璃 + 磨砂质感的本地桌面端学习工作台 · Local-first Liquid Glass 2.5D Study Desk & Pomodoro Workbench
+> 纯简体中文、烟色磨砂液态玻璃质感的本地桌面端学习工作台 · Local-first Tauri v2 + React 19 Study Desk & Pomodoro Workbench
 
-Built with **Tauri v2 (Rust) + React 19 + TypeScript + Tailwind CSS v4**, crafted with **Apple macOS 26 Tahoe Liquid Glass** aesthetics and **`ibelick/skills`** design engineering discipline.
+基于 **React 19 + TypeScript + Tauri v2 + Tailwind CSS v4 + Zustand + Radix UI** 构建，融合 **Apple Liquid Glass** 烟色磨砂材质、**GlassBoard** 大面板与全局透明度/模糊度控制、**Flocus** 固定中轴沉浸专注、**Spirit City** 真实书桌物件互动以及 **Pomofocus** 任务聚焦效率。
 
-## ✨ 核心特性 (Key Features)
+## 核心特性
 
-- **窗外自然风光 + 2.5D 治愈书桌**
-  - 内置 5 套高清定制自然风光窗景壁纸（晨雾阿尔卑斯、京都雨后竹庭、落日海岸悬崖、北欧冬日雪林、暮春樱花湖畔）+ **本地图片自定义上传**
-  - 4 款建筑感窗框（日式原木 / 极简黑框 / 法式拱窗 / 无框全景）+ 4 款桌板材质（浅橡木 / 胡桃木 / 奶油岩板 / 哑光白）
-  - 桌上的 **电脑实时显示本机精确时间 `HH:MM:SS` 与专注模式状态**（4 款电脑外观可换）
-- **水杯自适应饮水提醒动效 (`hydration-guard`)**
-  - 透明玻璃杯 / 冰抹茶杯：液面涟漪 + 细密气泡上浮 + 杯壁冷露微光
-  - 日式陶瓷热茶杯：杯口袅袅升腾柔和白雾
-  - 极简磨砂保温杯：柔和暖光呼吸光环
-  - 点击水杯触发「喝一口」水位下降动画、可选 Web Audio 清脆水滴声并记录今日饮水进度；支持自定义提醒间隔/关闭及 20-20-20 护眼提醒
-- **中央磨砂液态玻璃专注时钟 & 仿 Apple 专注模式**
-  - 番茄钟（专注 / 短休 / 长休）+ 正计时双模，SVG 折射进度环 + `tabular-nums` 超清数字 + 当前任务绑定胶囊
-  - 仿 iOS/macOS 专注策略：预设 4 档（深度专注 / 常规学习 / 轻度阅读 / 自由休息）+ 支持新建/编辑/删除自定义模式，控制 **App 白名单拦截、饮水提醒静默级别、通知静音、沉浸收起侧栏、窗景压暗与自动联动白噪音**
-- **笔盒三合一灵感工作室 (`pen-box-studio`)**
-  - 点击桌上笔盒一键进入：**思维导图 (`@xyflow/react`)** + **自由绘图白板 (`@excalidraw/excalidraw`)** + **Markdown 实时学习笔记**，支持一键保存导出到本地学习文件夹
-- **左侧液态玻璃任务台**
-  - 首页书桌 / 专注模式 / **日历与仿 Apple 提醒事项**（智能列表：今天 / 计划 / 全部 / 旗标 / 已完成 + 自定义清单 + 月历打点 + 一键设为当前番茄钟目标）
-  - **App 连接口**：预置 Google / ChatGPT / Gemini / GitHub，支持增删任意网站或本地应用路径，原生直启并受专注模式白名单管控
-  - **学习文件夹**：绑定本地文件夹，一键打开系统资源管理器或展开文件速览抽屉
-- **扩展中心 & 标准插件 SDK (`docs/EXTENSION_SDK.md`)**
-  - 7 大官方可插拔扩展模块（自由启停）：家具摆件工坊、3 地区世界时钟、笔盒工作室、饮水与护眼守护、离线 Web Audio 白噪音混音台、专注热力图统计、`Cmd/Ctrl+K` 全局快捷指令面板
-  - 支持导入自定义 JSON 扩展清单，仓库提供 `extensions-template/` 开发模板
+- **单一极致烟色磨砂玻璃（Smoked Frosted Glass）**
+  - 聚焦打磨唯一一款中性烟色磨砂材质（云母微噪点 + 细腻边缘高光 + 柔和景深阴影），并移植 GlassBoard 的全局 **模糊度 / 玻璃浓度 / 边缘高光强度** 联动调节。
+  - 在亮暗 5 套自然风光窗景下均保持高对比度可读性。
+- **1:1 真实感 2.5D 书桌与窗外自然风光**
+  - 内置 5 套高清自然风光窗景（晨雾阿尔卑斯、京都雨后竹庭、落日海岸悬崖、北欧冬日雪林、暮春樱花湖畔）+ 本地图片上传；预设壁纸预挂载至 DOM，采用纯 CSS `opacity` 平滑交叉淡化，无闪烁切换。
+  - 4 款建筑感窗框（极简黑框 / 日式原木 / 法式拱窗 / 无框全景）、4 款实拍桌板材质（胡桃木 / 浅橡木 / 奶油岩板 / 哑光白）及 **羊毛毡 / 炭黑皮革 2.5D 透视桌垫**。
+  - 统一左上天光 + 左侧 3200K 台灯光源与双层阴影（接触阴影 + 投射阴影）；开关台灯实时联动桌面暖光池、桌垫掠射光与显示器/水杯/笔盒边缘高光。
+  - **Studio Display / 双屏 / 复古 / 银色笔记本**：配备拉丝铝屏幕挂灯、胡桃木增高架、机械键盘与银色鼠标；屏幕实时显示本机时间 `HH:MM:SS`、精准阶段状态（专注中 / 短休中 / 长休中 / 已暂停 / 待机）及 **预计完成/结束时间**。
+- **固定中轴沉浸专注模式 & 仿 Apple 专注策略**
+  - 点击「开始专注」后，左侧浮动任务台、右上工具胶囊与主钟次要控件通过 `opacity` 自然淡出，**时钟与电脑保持固定中轴（实测位移 0px）**，主按钮位置稳定不变。
+  - 重复点击当前已选专注模式不会重置正在进行的计时；支持倒计时（专注 / 短休 / 长休）与正计时双模。
+  - 预设 4 档专注策略（深度专注 / 常规学习 / 轻度阅读 / 自由休息）并支持自定义，控制 App 白名单拦截、饮水提醒静默级别、通知静音、窗景压暗与自动白噪音。
+- **GlassBoard「大面板」与任务台**
+  - 仿 GlassBoard 大面板弹窗（Launchpad）：实时搜索、分类计数标签、应用与学习文件夹分组网格、**一键创建与启动学习工作区**，右下角内置实时 **玻璃浓度** 滑块。
+  - 左侧浮动任务台整合首页书桌、专注模式、日历与仿 Apple 提醒事项（无按钮回车快速添加待办）、App 连接口与本地学习文件夹。
+- **克制的桌面物件互动**
+  - **水杯**：独立木质杯垫 + 光学水色/蒸汽动效，点击记录喝水后仅在杯口弹出局部 `+1 · X/Y` 轻提示，无全局遮挡 Toast。
+  - **烟色亚克力笔盒**：点击弹出锚定速记浮层（避开显示器文字区），回车保存至「桌面速记」，一键跳转思维导图（`@xyflow/react`）、自由绘图（`@excalidraw/excalidraw`）与完整 Markdown 笔记。
+  - **三地世界时钟**：深烟熏底座，支持模拟 / 翻页 / 数字样式与自定义时区。
+- **离线白噪音、专注统计与扩展中心**
+  - 7 大官方可插拔扩展模块（家具工坊、世界时钟、笔盒工作室、饮水与 20-20-20 护眼守护、离线 Web Audio 白噪音混音台、专注热力图统计、`Cmd/Ctrl+K` 快捷指令面板）。
+  - 统计页默认保持诚实空态，无预设示例数据污染；提供独立的演示数据加载与一键清除入口，且导出数据时自动排除演示记录。
 
-## 🏗️ 设计与开源参考 (Design & References)
+## 设计与参考
 
-- **UI 与动效工程规范**：[`DESIGN.md`](./DESIGN.md)（提炼自 [`ibelick/skills`](https://github.com/ibelick/skills) 的 `baseline-ui`、`fixing-motion-performance`、`fixing-accessibility`）
-- **核心开源组件**：`@xyflow/react` (MIT)、`@excalidraw/excalidraw` (MIT)、Radix UI、Zustand、Lucide React、Tauri v2
-- **材质与审美灵感**：Apple Liquid Glass HIG、Awwwards Liquid Glass UI、`Splode/pomotroid`、`RoderickQiu/wnr`
+- **设计系统规范**：[`DESIGN.md`](./DESIGN.md)
+- **风格与功能参考**：Apple Liquid Glass、GlassBoard (`llm147369/GlassBoard-Source` / `xinxiao1011/GlassBoard`)、Flocus、Spirit City、Pomofocus、`ibelick/skills`
+- **技术栈**：React 19、TypeScript、Tauri v2、Tailwind CSS v4、Zustand、Radix UI、Lucide React、`@xyflow/react`、`@excalidraw/excalidraw`
 
-## 🚀 本地运行与打包 (Development & Desktop Build)
+## 本地开发与验证
 
-### 环境要求
-- Node.js 20+ 与 pnpm
-- （可选，用于打包原生桌面端）Rust 1.80+ 与 Tauri v2 平台依赖
-
-### 前端预览模式
 ```bash
+# 安装依赖并启动前端预览
 pnpm install
 pnpm dev
-```
 
-### 运行检查与单元测试
-```bash
+# 类型检查、单元测试与生产构建
 pnpm typecheck
 pnpm test
 pnpm build
-```
 
-### Tauri v2 原生桌面端开发与打包
-```bash
-# 桌面端实时开发
+# Rust / Tauri 检查与桌面端开发打包
+cd src-tauri && cargo check
 pnpm tauri dev
-
-# 打包当前平台安装包 (.dmg / .exe / .msi / .AppImage / .deb)
 pnpm tauri build
 ```
 
-> Linux 打包前需安装系统依赖：`libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev pkg-config libssl-dev`。
+> Linux 下编译 Tauri v2 原生应用前需安装：`libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev pkg-config libssl-dev`。
 
-## 🧩 扩展开发
+## 扩展开发
 
 阅读 [`docs/EXTENSION_SDK.md`](./docs/EXTENSION_SDK.md) 查看扩展清单字段、插槽机制与导入流程，示例模板见 [`extensions-template/sample-extension.json`](./extensions-template/sample-extension.json)。
 

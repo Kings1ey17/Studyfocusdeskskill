@@ -1,4 +1,4 @@
-/* Apple macOS Tahoe inspired Liquid Glass & Frosted Glass Surfaces
+/* Single Perfected Smoked Frosted Glass Surface System
  * Placed inside @layer components so Tailwind positioning utilities (fixed/absolute/sticky)
  * always retain proper cascade precedence.
  */
@@ -13,19 +13,22 @@
       var(--glass-shadow);
   }
 
+  /* Subtle diagonal glass sheen + ultra-fine mica micro-grain */
   .lg-surface::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(
-      148deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.05) 32%,
-      rgba(255, 255, 255, 0) 62%,
-      rgba(255, 255, 255, 0.08) 100%
-    );
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E"),
+      linear-gradient(
+        155deg,
+        rgba(255, 255, 255, calc(0.11 * var(--glass-edge-strength, 1))) 0%,
+        rgba(255, 255, 255, calc(0.02 * var(--glass-edge-strength, 1))) 36%,
+        rgba(255, 255, 255, 0) 68%,
+        rgba(255, 255, 255, calc(0.04 * var(--glass-edge-strength, 1))) 100%
+      );
     z-index: 0;
   }
 
@@ -35,36 +38,47 @@
   }
 
   .lg-clear {
-    background: var(--glass-clear-bg);
-    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.65)) saturate(165%);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.65)) saturate(165%);
+    background-color: var(--glass-clear-bg);
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.72)) saturate(var(--glass-saturate, 165%));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.72)) saturate(var(--glass-saturate, 165%));
     border-color: var(--glass-border);
   }
 
   .lg-frosted {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0) 100%),
-      var(--glass-frosted-bg);
-    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 185%));
-    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 185%));
+    background-color: var(--glass-frosted-bg);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      rgba(255, 255, 255, 0.01) 44%,
+      rgba(0, 0, 0, 0.08) 100%
+    );
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 165%));
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 165%));
     border-color: var(--glass-border);
   }
 
   .lg-sidebar {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.01) 30%, rgba(255, 255, 255, 0) 100%),
-      var(--glass-sidebar-bg);
-    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 185%));
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 185%));
+    background-color: var(--glass-sidebar-bg);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0) 28%,
+      rgba(0, 0, 0, 0.12) 100%
+    );
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 165%));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 165%));
     border-color: var(--glass-border);
   }
 
   .lg-elevated {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 35%),
-      var(--glass-elevated-bg);
-    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.3)) saturate(190%);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.3)) saturate(190%);
+    background-color: var(--glass-elevated-bg);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0) 32%
+    );
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.25)) saturate(175%);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.25)) saturate(175%);
     border-color: var(--glass-border);
   }
 
@@ -80,11 +94,11 @@
     padding: 1px;
     pointer-events: none;
     background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.70) 0%,
-      rgba(255, 255, 255, 0.16) 24%,
-      rgba(255, 255, 255, 0.03) 56%,
-      rgba(255, 255, 255, 0.34) 100%
+      140deg,
+      rgba(255, 255, 255, calc(0.42 * var(--glass-edge-strength, 1))) 0%,
+      rgba(255, 255, 255, calc(0.10 * var(--glass-edge-strength, 1))) 26%,
+      rgba(255, 255, 255, calc(0.02 * var(--glass-edge-strength, 1))) 56%,
+      rgba(255, 255, 255, calc(0.20 * var(--glass-edge-strength, 1))) 100%
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
@@ -93,41 +107,70 @@
   }
 
   .lg-refract-enabled .lg-refract-lens {
-    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(195%) url(#liquid-glass-refract);
-    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(195%);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(170%) url(#liquid-glass-refract);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(170%);
   }
 
-  [data-glass-tone='warm-mist'] .lg-surface::before {
-    background: linear-gradient(
-      148deg,
-      rgba(255, 255, 255, 0.60) 0%,
-      rgba(255, 255, 255, 0.12) 40%,
-      rgba(255, 255, 255, 0) 72%
-    );
-  }
-
+  /* Consistent micro-interaction spec: hover -2px, active scale 0.98, 150ms ease-out */
   .lg-interactive {
-    transition: transform 180ms ease-out, opacity 180ms ease-out, background-color 180ms ease-out, border-color 180ms ease-out;
+    transition:
+      transform 150ms ease-out,
+      opacity 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
   }
   .lg-interactive:hover {
+    transform: translateY(-2px);
     background-color: var(--glass-surface-hover);
   }
   .lg-interactive:active {
-    transform: scale(0.985);
+    transform: scale(0.98);
+  }
+
+  .lg-prop-btn {
+    transition: transform 150ms ease-out, opacity 150ms ease-out;
+  }
+  .lg-prop-btn:hover {
+    transform: translateY(-2px);
+  }
+  .lg-prop-btn:active {
+    transform: scale(0.98);
   }
 }
 
-/* Accessibility: honor reduced transparency */
+/* Accessibility: honor reduced transparency preference */
 @media (prefers-reduced-transparency: reduce) {
   .lg-clear,
   .lg-frosted,
   .lg-sidebar,
   .lg-elevated,
   .lg-refract-enabled .lg-refract-lens {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: var(--glass-elevated-bg);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: #14171d !important;
+    background-image: none !important;
   }
+}
+
+/* Accessibility: honor reduced motion preference for interactive transforms */
+@media (prefers-reduced-motion: reduce) {
+  .lg-interactive,
+  .lg-prop-btn {
+    transition: opacity 120ms ease-out, background-color 120ms ease-out !important;
+  }
+  .lg-interactive:hover,
+  .lg-interactive:active,
+  .lg-prop-btn:hover,
+  .lg-prop-btn:active {
+    transform: none !important;
+  }
+}
+
+[data-reduce-motion='true'] .lg-interactive:hover,
+[data-reduce-motion='true'] .lg-interactive:active,
+[data-reduce-motion='true'] .lg-prop-btn:hover,
+[data-reduce-motion='true'] .lg-prop-btn:active {
+  transform: none !important;
 }
 
 /* Subtle custom glass scrollbar */
@@ -148,10 +191,4 @@
 }
 .glass-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.36);
-}
-[data-glass-tone='warm-mist'] .glass-scroll {
-  scrollbar-color: rgba(48, 38, 26, 0.20) transparent;
-}
-[data-glass-tone='warm-mist'] .glass-scroll::-webkit-scrollbar-thumb {
-  background: rgba(48, 38, 26, 0.20);
 }

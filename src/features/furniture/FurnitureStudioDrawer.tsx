@@ -20,6 +20,7 @@ import {
   type ComputerStyle,
   type CupStyle,
   type DeskDecorType,
+  type DeskMatStyle,
   type DeskSurfaceStyle,
   type PenBoxStyle,
   type WindowFrameStyle,
@@ -28,122 +29,67 @@ import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { useI18n } from '../../i18n/useI18n';
 import { cn } from '../../lib/cn';
 
-const WINDOW_FRAME_OPTIONS: Array<{ value: WindowFrameStyle; zh: string; en: string }> = [
-  { value: 'modern-black', zh: '极简黑框', en: 'Modern Black' },
-  { value: 'japanese-wood', zh: '日式原木', en: 'Japanese Wood' },
-  { value: 'french-arch', zh: '法式拱窗', en: 'French Arch' },
-  { value: 'frameless', zh: '无框全景', en: 'Frameless' },
+const WINDOW_FRAME_OPTIONS: Array<{ value: WindowFrameStyle; zh: string }> = [
+  { value: 'modern-black', zh: '极简黑框' },
+  { value: 'japanese-wood', zh: '日式原木' },
+  { value: 'french-arch', zh: '法式拱窗' },
+  { value: 'frameless', zh: '无框全景' },
 ];
 
 const DESK_SURFACE_OPTIONS: Array<{
   value: DeskSurfaceStyle;
   zh: string;
-  en: string;
   swatch: string;
 }> = [
-  {
-    value: 'light-oak',
-    zh: '浅橡木',
-    en: 'Light Oak',
-    swatch: 'linear-gradient(135deg, #dcc29d 0%, #bd996c 100%)',
-  },
-  {
-    value: 'walnut',
-    zh: '胡桃木',
-    en: 'Walnut',
-    swatch: 'linear-gradient(135deg, #7a5539 0%, #4b311f 100%)',
-  },
-  {
-    value: 'cream-stone',
-    zh: '奶油岩板',
-    en: 'Cream Stone',
-    swatch: 'linear-gradient(135deg, #eee8dc 0%, #d2c8b6 100%)',
-  },
-  {
-    value: 'matte-white',
-    zh: '雾面纯白',
-    en: 'Matte White',
-    swatch: 'linear-gradient(135deg, #f5f6f8 0%, #d8dce3 100%)',
-  },
+  { value: 'walnut', zh: '深胡桃木', swatch: 'linear-gradient(135deg, #6d4a30 0%, #3d2718 100%)' },
+  { value: 'light-oak', zh: '浅橡木', swatch: 'linear-gradient(135deg, #dcc29d 0%, #bd996c 100%)' },
+  { value: 'cream-stone', zh: '奶油岩板', swatch: 'linear-gradient(135deg, #eee8dc 0%, #d2c8b6 100%)' },
+  { value: 'matte-white', zh: '雾面纯白', swatch: 'linear-gradient(135deg, #f5f6f8 0%, #d8dce3 100%)' },
 ];
 
-const COMPUTER_OPTIONS: Array<{ value: ComputerStyle; zh: string; en: string }> = [
-  { value: 'silver-laptop', zh: '银色笔记本', en: 'Silver Laptop' },
-  { value: 'studio-display', zh: 'Studio 显示屏', en: 'Studio Display' },
-  { value: 'retro-cream', zh: '复古米白机', en: 'Retro Cream' },
-  { value: 'dual-monitor', zh: '双屏工作站', en: 'Dual Monitor' },
+const DESK_MAT_OPTIONS: Array<{
+  value: DeskMatStyle;
+  zh: string;
+  swatch: string;
+}> = [
+  { value: 'wool-felt', zh: '羊毛毡灰', swatch: 'linear-gradient(135deg, #b8bcc2 0%, #8c9199 100%)' },
+  { value: 'charcoal-leather', zh: '哑光炭黑皮垫', swatch: 'linear-gradient(135deg, #2a2d33 0%, #14161a 100%)' },
+  { value: 'none', zh: '无桌垫', swatch: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%)' },
 ];
 
-const CUP_OPTIONS: Array<{ value: CupStyle; zh: string; en: string; tint: string }> = [
-  {
-    value: 'clear-glass',
-    zh: '清透玻璃杯',
-    en: 'Clear Glass',
-    tint: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, #8bc6e4 100%)',
-  },
-  {
-    value: 'ceramic-tea',
-    zh: '粗陶茶杯',
-    en: 'Ceramic Tea',
-    tint: 'linear-gradient(180deg, #f0e8da 0%, #b98b68 100%)',
-  },
-  {
-    value: 'matte-thermos',
-    zh: '雾面保温杯',
-    en: 'Matte Thermos',
-    tint: 'linear-gradient(180deg, #798a84 0%, #46544f 100%)',
-  },
-  {
-    value: 'iced-matcha',
-    zh: '冰抹茶拿铁',
-    en: 'Iced Matcha',
-    tint: 'linear-gradient(180deg, #62935b 0%, #efe9d8 100%)',
-  },
+const COMPUTER_OPTIONS: Array<{ value: ComputerStyle; zh: string }> = [
+  { value: 'studio-display', zh: 'Studio 显示屏' },
+  { value: 'dual-monitor', zh: '竖横双屏站' },
+  { value: 'silver-laptop', zh: '银色笔记本' },
+  { value: 'retro-cream', zh: '复古米白机' },
 ];
 
-const PENBOX_OPTIONS: Array<{ value: PenBoxStyle; zh: string; en: string; swatch: string }> = [
-  {
-    value: 'frosted-acrylic',
-    zh: '磨砂亚克力',
-    en: 'Frosted Acrylic',
-    swatch: 'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(210,220,232,0.5) 100%)',
-  },
-  {
-    value: 'wood-drawer',
-    zh: '胡桃木抽屉盒',
-    en: 'Wood Drawer',
-    swatch: 'linear-gradient(135deg, #9d6f45 0%, #684426 100%)',
-  },
-  {
-    value: 'canvas-pouch',
-    zh: '棉麻笔袋筒',
-    en: 'Canvas Pouch',
-    swatch: 'linear-gradient(135deg, #e7dcc8 0%, #c1b39b 100%)',
-  },
-  {
-    value: 'brushed-aluminum',
-    zh: '拉丝铝合金',
-    en: 'Brushed Aluminum',
-    swatch: 'linear-gradient(135deg, #eef1f5 0%, #9fa7b2 100%)',
-  },
+const CUP_OPTIONS: Array<{ value: CupStyle; zh: string; tint: string }> = [
+  { value: 'clear-glass', zh: '清透玻璃杯', tint: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, #8bc6e4 100%)' },
+  { value: 'ceramic-tea', zh: '粗陶茶杯', tint: 'linear-gradient(180deg, #f0e8da 0%, #b98b68 100%)' },
+  { value: 'matte-thermos', zh: '雾面保温杯', tint: 'linear-gradient(180deg, #798a84 0%, #46544f 100%)' },
+  { value: 'iced-matcha', zh: '冰抹茶拿铁', tint: 'linear-gradient(180deg, #62935b 0%, #efe9d8 100%)' },
+];
+
+const PENBOX_OPTIONS: Array<{ value: PenBoxStyle; zh: string; swatch: string }> = [
+  { value: 'frosted-acrylic', zh: '烟色亚克力', swatch: 'linear-gradient(135deg, #4b5260 0%, #1d2128 100%)' },
+  { value: 'wood-drawer', zh: '胡桃木抽屉盒', swatch: 'linear-gradient(135deg, #9d6f45 0%, #684426 100%)' },
+  { value: 'canvas-pouch', zh: '棉麻笔袋筒', swatch: 'linear-gradient(135deg, #e7dcc8 0%, #c1b39b 100%)' },
+  { value: 'brushed-aluminum', zh: '拉丝铝合金', swatch: 'linear-gradient(135deg, #eef1f5 0%, #9fa7b2 100%)' },
 ];
 
 const DECOR_META: Record<
   DeskDecorType,
-  { zh: string; en: string; icon: React.ComponentType<{ className?: string }> }
+  { zh: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  lamp: { zh: '黄铜台灯', en: 'Brass Lamp', icon: LampDesk },
-  plant: { zh: '龟背竹绿植', en: 'Monstera Plant', icon: Leaf },
-  vinyl: { zh: '黑胶唱片机', en: 'Vinyl Player', icon: Disc3 },
-  books: { zh: '精装参考书', en: 'Study Books', icon: BookOpen },
-  cat: { zh: '午睡小猫', en: 'Sleeping Cat', icon: Cat },
-  candle: { zh: '琥珀香薰蜡烛', en: 'Amber Candle', icon: Flame },
+  lamp: { zh: '建筑感台灯', icon: LampDesk },
+  plant: { zh: '陶瓷绿植盆栽', icon: Leaf },
+  books: { zh: '精装参考书', icon: BookOpen },
+  vinyl: { zh: '黑胶唱片机', icon: Disc3 },
+  cat: { zh: '午睡陶瓷小猫', icon: Cat },
+  candle: { zh: '琥珀香薰蜡烛', icon: Flame },
 };
 
-/**
- * Slide-over Liquid Glass drawer for live customization of scenic wallpaper,
- * window frame, desk surface, computer, cup, pen box, and decor layout.
- */
 export function FurnitureStudioDrawer() {
   const open = useWorkspaceStore((s) => s.furnitureDrawerOpen);
   const setOpen = useWorkspaceStore((s) => s.setFurnitureDrawerOpen);
@@ -152,6 +98,7 @@ export function FurnitureStudioDrawer() {
   const setWallpaper = useWorkspaceStore((s) => s.setWallpaper);
   const setWindowFrame = useWorkspaceStore((s) => s.setWindowFrame);
   const setDeskSurface = useWorkspaceStore((s) => s.setDeskSurface);
+  const setDeskMatStyle = useWorkspaceStore((s) => s.setDeskMatStyle);
   const setComputerStyle = useWorkspaceStore((s) => s.setComputerStyle);
   const setCupStyle = useWorkspaceStore((s) => s.setCupStyle);
   const setPenBoxStyle = useWorkspaceStore((s) => s.setPenBoxStyle);
@@ -160,7 +107,7 @@ export function FurnitureStudioDrawer() {
   const moveDecorItem = useWorkspaceStore((s) => s.moveDecorItem);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sortedDecor = [...furniture.decorItems].sort((a, b) => a.slot - b.slot);
@@ -169,7 +116,7 @@ export function FurnitureStudioDrawer() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      pushToast(isZh ? '请选择图片文件' : 'Please select an image file', 'warning');
+      pushToast('请选择图片文件', 'warning');
       e.target.value = '';
       return;
     }
@@ -177,11 +124,11 @@ export function FurnitureStudioDrawer() {
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setWallpaper('custom', reader.result);
-        pushToast(isZh ? '已应用自定义窗景' : 'Custom wallpaper applied', 'success');
+        pushToast('已应用自定义窗景', 'success');
       }
     };
     reader.onerror = () => {
-      pushToast(isZh ? '读取图片失败' : 'Failed to read image file', 'warning');
+      pushToast('读取图片失败', 'warning');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -190,39 +137,35 @@ export function FurnitureStudioDrawer() {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-popover bg-black/28 backdrop-blur-[2px] transition-opacity duration-200 ease-out" />
+        <Dialog.Overlay className="fixed inset-0 z-popover bg-black/32 backdrop-blur-[2px] transition-opacity duration-200 ease-out" />
         <Dialog.Content
           className={cn(
-            'lg-surface lg-elevated anim-glass-enter fixed inset-y-3 right-3 z-popover flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl shadow-2xl focus:outline-none'
+            'lg-surface lg-elevated anim-glass-enter fixed inset-y-3 right-3 z-popover flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-3xl shadow-2xl focus:outline-none'
           )}
         >
-          {/* Drawer Header */}
           <div className="flex shrink-0 items-center justify-between border-b border-[var(--glass-divider)] px-5 py-4">
             <div>
-              <Dialog.Title className="text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '家具与窗景工坊' : 'Furniture & Scenery Studio'}
+              <Dialog.Title className="text-base font-semibold text-white">
+                家具与窗景工坊
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs text-[var(--glass-text-secondary)]">
-                {isZh
-                  ? '实时切换窗外风景、窗框、书桌材质与桌面摆件。'
-                  : 'Customize your window view, desk material, and interactive props live.'}
+                实时切换窗外风景、窗框、桌板、桌垫材质与桌面摆件。
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label={t.common.close}
-                className="flex size-8 items-center justify-center rounded-xl text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]"
+                className="flex size-8 items-center justify-center rounded-xl text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-white/10 hover:text-white"
               >
                 <X className="size-4" />
               </button>
             </Dialog.Close>
           </div>
 
-          {/* Scrollable Customization Sections */}
           <div className="glass-scroll flex-1 space-y-6 overflow-y-auto px-5 py-4">
             {/* 1. Scenic Wallpapers */}
-            <SectionGroup title={isZh ? '窗外风景壁纸' : 'Window Wallpaper'}>
+            <SectionGroup title="窗外风景壁纸">
               <div className="grid grid-cols-2 gap-2.5">
                 {WALLPAPER_PRESETS.map((preset) => {
                   const selected = furniture.wallpaperId === preset.id;
@@ -232,19 +175,19 @@ export function FurnitureStudioDrawer() {
                       type="button"
                       onClick={() => setWallpaper(preset.id)}
                       className={cn(
-                        'group relative overflow-hidden rounded-xl border text-left transition-transform duration-150 ease-out active:scale-[0.98]',
+                        'lg-interactive group relative overflow-hidden rounded-xl border text-left',
                         selected
                           ? 'border-[var(--scene-accent)] ring-1 ring-[var(--scene-accent)]'
-                          : 'border-[var(--glass-border-subtle)] hover:border-[var(--glass-border)]'
+                          : 'border-[var(--glass-border-subtle)]'
                       )}
                     >
-                      <div className="relative h-[68px] w-full overflow-hidden">
+                      <div className="relative h-[66px] w-full overflow-hidden">
                         <img
                           src={preset.imagePath}
-                          alt={isZh ? preset.nameZh : preset.nameEn}
+                          alt={preset.nameZh}
                           className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/15 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/68 via-black/15 to-transparent" />
                         {selected && (
                           <span
                             className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-full text-white shadow-sm"
@@ -253,42 +196,34 @@ export function FurnitureStudioDrawer() {
                             <Check className="size-3" />
                           </span>
                         )}
-                        <div className="absolute inset-x-2 bottom-1.5">
-                          <div className="truncate text-[11px] font-semibold text-white">
-                            {isZh ? preset.nameZh : preset.nameEn}
-                          </div>
+                        <div className="absolute inset-x-2 bottom-1.5 truncate text-[11px] font-semibold text-white">
+                          {preset.nameZh}
                         </div>
                       </div>
                     </button>
                   );
                 })}
 
-                {/* Custom wallpaper card if uploaded */}
                 {furniture.customWallpaperDataUrl && (
                   <button
                     type="button"
                     onClick={() => setWallpaper('custom', furniture.customWallpaperDataUrl)}
                     className={cn(
-                      'group relative overflow-hidden rounded-xl border text-left transition-transform duration-150 ease-out active:scale-[0.98]',
+                      'lg-interactive group relative overflow-hidden rounded-xl border text-left',
                       furniture.wallpaperId === 'custom'
                         ? 'border-[var(--scene-accent)] ring-1 ring-[var(--scene-accent)]'
                         : 'border-[var(--glass-border-subtle)]'
                     )}
                   >
-                    <div className="relative h-[68px] w-full overflow-hidden">
+                    <div className="relative h-[66px] w-full overflow-hidden">
                       <img
                         src={furniture.customWallpaperDataUrl}
-                        alt={isZh ? '自定义壁纸' : 'Custom wallpaper'}
+                        alt="自定义壁纸"
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/62 via-black/15 to-transparent" />
-                      {furniture.wallpaperId === 'custom' && (
-                        <span className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-[var(--scene-accent)] text-white">
-                          <Check className="size-3" />
-                        </span>
-                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/68 via-black/15 to-transparent" />
                       <div className="absolute inset-x-2 bottom-1.5 text-[11px] font-semibold text-white">
-                        {isZh ? '自定义图片' : 'Custom Image'}
+                        自定义图片
                       </div>
                     </div>
                   </button>
@@ -306,7 +241,7 @@ export function FurnitureStudioDrawer() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 text-xs font-medium text-[var(--glass-text)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-white/12"
                 >
                   <Upload className="size-3.5" />
                   {t.settings.uploadWallpaper}
@@ -315,7 +250,7 @@ export function FurnitureStudioDrawer() {
                   <button
                     type="button"
                     onClick={() => setWallpaper('alpine_morning')}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-2.5 text-xs text-[var(--glass-text-secondary)] transition-colors duration-150 hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-2.5 text-xs text-[var(--glass-text-secondary)] hover:bg-white/12 hover:text-white"
                     aria-label={t.settings.resetWallpaper}
                     title={t.settings.resetWallpaper}
                   >
@@ -325,28 +260,33 @@ export function FurnitureStudioDrawer() {
               </div>
             </SectionGroup>
 
-            {/* 2. Window Frames */}
-            <SectionGroup title={isZh ? '窗框样式' : 'Window Frame'}>
-              <div className="grid grid-cols-2 gap-2">
-                {WINDOW_FRAME_OPTIONS.map((opt) => (
+            {/* 2. Desk Mat Material (NEW - matches real desk photos) */}
+            <SectionGroup title="桌垫材质">
+              <div className="grid grid-cols-3 gap-2">
+                {DESK_MAT_OPTIONS.map((opt) => (
                   <OptionTile
                     key={opt.value}
-                    label={isZh ? opt.zh : opt.en}
-                    selected={furniture.windowFrame === opt.value}
-                    onClick={() => setWindowFrame(opt.value)}
-                    preview={<WindowFrameThumb style={opt.value} />}
+                    label={opt.zh}
+                    selected={furniture.deskMatStyle === opt.value}
+                    onClick={() => setDeskMatStyle(opt.value)}
+                    preview={
+                      <span
+                        className="block h-6 w-7 rounded-md border border-white/25 shadow-inner"
+                        style={{ background: opt.swatch }}
+                      />
+                    }
                   />
                 ))}
               </div>
             </SectionGroup>
 
             {/* 3. Desk Surface */}
-            <SectionGroup title={isZh ? '书桌材质' : 'Desk Surface'}>
+            <SectionGroup title="书桌木石台面">
               <div className="grid grid-cols-2 gap-2">
                 {DESK_SURFACE_OPTIONS.map((opt) => (
                   <OptionTile
                     key={opt.value}
-                    label={isZh ? opt.zh : opt.en}
+                    label={opt.zh}
                     selected={furniture.deskSurface === opt.value}
                     onClick={() => setDeskSurface(opt.value)}
                     preview={
@@ -360,13 +300,28 @@ export function FurnitureStudioDrawer() {
               </div>
             </SectionGroup>
 
-            {/* 4. Computer Styles */}
-            <SectionGroup title={isZh ? '电脑款式' : 'Computer Style'}>
+            {/* 4. Window Frames */}
+            <SectionGroup title="窗框样式">
+              <div className="grid grid-cols-2 gap-2">
+                {WINDOW_FRAME_OPTIONS.map((opt) => (
+                  <OptionTile
+                    key={opt.value}
+                    label={opt.zh}
+                    selected={furniture.windowFrame === opt.value}
+                    onClick={() => setWindowFrame(opt.value)}
+                    preview={<WindowFrameThumb style={opt.value} />}
+                  />
+                ))}
+              </div>
+            </SectionGroup>
+
+            {/* 5. Computer Styles */}
+            <SectionGroup title="电脑款式">
               <div className="grid grid-cols-2 gap-2">
                 {COMPUTER_OPTIONS.map((opt) => (
                   <OptionTile
                     key={opt.value}
-                    label={isZh ? opt.zh : opt.en}
+                    label={opt.zh}
                     selected={furniture.computerStyle === opt.value}
                     onClick={() => setComputerStyle(opt.value)}
                     preview={<ComputerThumb style={opt.value} />}
@@ -375,13 +330,13 @@ export function FurnitureStudioDrawer() {
               </div>
             </SectionGroup>
 
-            {/* 5. Water Cup Styles */}
-            <SectionGroup title={isZh ? '水杯样式' : 'Water Cup'}>
+            {/* 6. Water Cup Styles */}
+            <SectionGroup title="水杯样式">
               <div className="grid grid-cols-2 gap-2">
                 {CUP_OPTIONS.map((opt) => (
                   <OptionTile
                     key={opt.value}
-                    label={isZh ? opt.zh : opt.en}
+                    label={opt.zh}
                     selected={furniture.cupStyle === opt.value}
                     onClick={() => setCupStyle(opt.value)}
                     preview={
@@ -395,13 +350,13 @@ export function FurnitureStudioDrawer() {
               </div>
             </SectionGroup>
 
-            {/* 6. Pen Box Styles */}
-            <SectionGroup title={isZh ? '笔盒样式' : 'Pen Box'}>
+            {/* 7. Pen Box Styles */}
+            <SectionGroup title="笔盒样式">
               <div className="grid grid-cols-2 gap-2">
                 {PENBOX_OPTIONS.map((opt) => (
                   <OptionTile
                     key={opt.value}
-                    label={isZh ? opt.zh : opt.en}
+                    label={opt.zh}
                     selected={furniture.penBoxStyle === opt.value}
                     onClick={() => setPenBoxStyle(opt.value)}
                     preview={
@@ -415,25 +370,24 @@ export function FurnitureStudioDrawer() {
               </div>
             </SectionGroup>
 
-            {/* 7. Desk Decor Items */}
-            <SectionGroup title={isZh ? '桌面摆件与顺序' : 'Desk Decor & Order'}>
+            {/* 8. Desk Decor Items */}
+            <SectionGroup title="桌面摆件与顺序">
               <div className="space-y-1.5">
                 {sortedDecor.map((item, idx) => {
                   const meta = DECOR_META[item.type];
                   const Icon = meta.icon;
                   const canTogglePower = item.type === 'lamp' || item.type === 'candle';
-
                   return (
                     <div
                       key={item.id}
                       className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--glass-surface-hover)] text-[var(--glass-text)]">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
                           <Icon className="size-3.5" />
                         </span>
-                        <span className="truncate text-xs font-medium text-[var(--glass-text)]">
-                          {isZh ? meta.zh : meta.en}
+                        <span className="truncate text-xs font-medium text-white">
+                          {meta.zh}
                         </span>
                       </div>
 
@@ -445,19 +399,19 @@ export function FurnitureStudioDrawer() {
                             className={cn(
                               'mr-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-150',
                               item.active !== false
-                                ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-[var(--glass-text)]'
+                                ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-white'
                                 : 'border-[var(--glass-border-subtle)] text-[var(--glass-text-muted)]'
                             )}
                           >
-                            {item.active !== false ? (isZh ? '已开' : 'On') : isZh ? '已关' : 'Off'}
+                            {item.active !== false ? '已开' : '已关'}
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => moveDecorItem(item.id, 'left')}
                           disabled={idx === 0}
-                          aria-label={`${isZh ? '前移' : 'Move left'} ${isZh ? meta.zh : meta.en}`}
-                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] transition-colors hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] disabled:opacity-30"
+                          aria-label={`前移 ${meta.zh}`}
+                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
                         >
                           <ArrowLeft className="size-3.5" />
                         </button>
@@ -465,8 +419,8 @@ export function FurnitureStudioDrawer() {
                           type="button"
                           onClick={() => moveDecorItem(item.id, 'right')}
                           disabled={idx === sortedDecor.length - 1}
-                          aria-label={`${isZh ? '后移' : 'Move right'} ${isZh ? meta.zh : meta.en}`}
-                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] transition-colors hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)] disabled:opacity-30"
+                          aria-label={`后移 ${meta.zh}`}
+                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
                         >
                           <ArrowRight className="size-3.5" />
                         </button>
@@ -474,8 +428,8 @@ export function FurnitureStudioDrawer() {
                         <Switch.Root
                           checked={item.enabled}
                           onCheckedChange={() => toggleDecorItem(item.id)}
-                          aria-label={`${isZh ? '显示' : 'Show'} ${isZh ? meta.zh : meta.en}`}
-                          className="relative ml-1 inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full border border-[var(--glass-border-subtle)] bg-black/25 transition-colors duration-150 data-[state=checked]:border-[var(--scene-accent)] data-[state=checked]:bg-[var(--scene-accent)]"
+                          aria-label={`显示 ${meta.zh}`}
+                          className="relative ml-1 inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full border border-[var(--glass-border-subtle)] bg-black/30 transition-colors duration-150 data-[state=checked]:border-[var(--scene-accent)] data-[state=checked]:bg-[var(--scene-accent)]"
                         >
                           <Switch.Thumb className="block size-[14px] translate-x-[1px] rounded-full bg-white shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-[15px]" />
                         </Switch.Root>
@@ -495,7 +449,7 @@ export function FurnitureStudioDrawer() {
 function SectionGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--glass-text-secondary)]">
+      <h3 className="text-[11px] font-semibold tracking-wider text-[var(--glass-text-secondary)]">
         {title}
       </h3>
       {children}
@@ -520,14 +474,14 @@ function OptionTile({
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-[transform,opacity,background-color,border-color,color] duration-150 ease-out active:scale-[0.98]',
+        'lg-interactive flex items-center gap-2 rounded-xl border px-2 py-2 text-left',
         selected
-          ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-[var(--glass-text)]'
-          : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)] hover:text-[var(--glass-text)]'
+          ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-white'
+          : 'border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] text-[var(--glass-text-secondary)] hover:text-white'
       )}
     >
-      <div className="flex size-8 shrink-0 items-center justify-center">{preview}</div>
-      <span className="truncate text-xs font-medium">{label}</span>
+      <div className="flex size-7 shrink-0 items-center justify-center">{preview}</div>
+      <span className="truncate text-[11px] font-medium">{label}</span>
     </button>
   );
 }
@@ -536,7 +490,6 @@ function WindowFrameThumb({ style }: { style: WindowFrameStyle }) {
   if (style === 'modern-black') {
     return (
       <div className="relative h-6 w-8 rounded-[3px] border-[2.5px] border-[#1f252d] bg-sky-200/20">
-        <span className="absolute inset-y-0 left-1.5 w-[1.5px] bg-[#1f252d]" />
         <span className="absolute inset-y-0 right-1.5 w-[1.5px] bg-[#1f252d]" />
       </div>
     );
@@ -544,7 +497,6 @@ function WindowFrameThumb({ style }: { style: WindowFrameStyle }) {
   if (style === 'japanese-wood') {
     return (
       <div className="relative h-6 w-8 rounded-[3px] border-[2.5px] border-[#a87b4e] bg-amber-100/15">
-        <span className="absolute inset-y-0 left-1.5 w-[1.5px] bg-[#a87b4e]" />
         <span className="absolute inset-y-0 right-1.5 w-[1.5px] bg-[#a87b4e]" />
         <span className="absolute left-0 right-0 top-1.5 h-[1px] bg-[#a87b4e]" />
       </div>
@@ -552,9 +504,7 @@ function WindowFrameThumb({ style }: { style: WindowFrameStyle }) {
   }
   if (style === 'french-arch') {
     return (
-      <div className="relative h-6 w-8 overflow-hidden rounded-t-full rounded-b-[2px] border-[2.5px] border-[#e8e1d5] bg-sky-100/20">
-        <span className="absolute inset-y-0 left-1/2 w-[1px] -translate-x-1/2 bg-[#e8e1d5]" />
-      </div>
+      <div className="relative h-6 w-8 overflow-hidden rounded-t-full rounded-b-[2px] border-[2.5px] border-[#e8e1d5] bg-sky-100/20" />
     );
   }
   return (
@@ -566,7 +516,7 @@ function ComputerThumb({ style }: { style: ComputerStyle }) {
   if (style === 'studio-display') {
     return (
       <div className="flex flex-col items-center">
-        <div className="h-4.5 w-7 rounded-[2.5px] border border-white/70 bg-slate-900" />
+        <div className="h-4 w-7 rounded-[2.5px] border border-white/70 bg-slate-900" />
         <div className="h-1 w-2 bg-slate-300" />
         <div className="h-[1.5px] w-4 rounded-full bg-slate-300" />
       </div>
@@ -576,15 +526,14 @@ function ComputerThumb({ style }: { style: ComputerStyle }) {
     return (
       <div className="flex h-6 w-6 flex-col items-center rounded-[4px] border border-white/40 bg-[#e2d9c6] p-1">
         <div className="h-3 w-full rounded-[1.5px] bg-[#242c24]" />
-        <div className="mt-0.5 h-[1px] w-3 bg-[#726856]" />
       </div>
     );
   }
   if (style === 'dual-monitor') {
     return (
       <div className="flex items-end gap-0.5">
-        <div className="h-4.5 w-5 rounded-[2px] border border-slate-400/60 bg-slate-900" />
-        <div className="h-4 w-2.5 rounded-[1.5px] border border-slate-400/60 bg-slate-800" />
+        <div className="h-4.5 w-2 rounded-[1px] border border-slate-400/60 bg-slate-800" />
+        <div className="h-4 w-5 rounded-[2px] border border-slate-400/60 bg-slate-900" />
       </div>
     );
   }

@@ -140,10 +140,9 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
 interface MarkdownPreviewProps {
   markdown: string;
   onToggleCheckbox: (lineIndex: number) => void;
-  isZh: boolean;
 }
 
-function MarkdownPreview({ markdown, onToggleCheckbox, isZh }: MarkdownPreviewProps) {
+function MarkdownPreview({ markdown, onToggleCheckbox }: MarkdownPreviewProps) {
   const blocks = useMemo(() => {
     const lines = markdown.replace(/\r\n/g, '\n').split('\n');
     const output: React.ReactNode[] = [];
@@ -278,12 +277,8 @@ function MarkdownPreview({ markdown, onToggleCheckbox, isZh }: MarkdownPreviewPr
                   onClick={() => onToggleCheckbox(itemIdx)}
                   aria-label={
                     checked
-                      ? isZh
-                        ? '取消勾选待办'
-                        : 'Uncheck item'
-                      : isZh
-                        ? '勾选待办'
-                        : 'Check item'
+                      ? '取消勾选待办'
+                      : '勾选待办'
                   }
                   aria-pressed={checked}
                   className="mt-0.5 shrink-0 transition-transform duration-150 active:scale-90"
@@ -383,12 +378,12 @@ function MarkdownPreview({ markdown, onToggleCheckbox, isZh }: MarkdownPreviewPr
     }
 
     return output;
-  }, [markdown, onToggleCheckbox, isZh]);
+  }, [markdown, onToggleCheckbox]);
 
   if (!markdown.trim()) {
     return (
       <p className="text-sm italic text-[var(--glass-text-muted)]">
-        {isZh ? '暂无内容，在左侧输入 Markdown 开始记录。' : 'Nothing to preview yet. Start writing Markdown.'}
+        {'暂无内容，在左侧输入 Markdown 开始记录。'}
       </p>
     );
   }
@@ -397,7 +392,7 @@ function MarkdownPreview({ markdown, onToggleCheckbox, isZh }: MarkdownPreviewPr
 }
 
 export function NotesPanel() {
-  const { t, isZh } = useI18n();
+  const { t } = useI18n();
   const notes = useWorkspaceStore((s) => s.notes);
   const studyFolders = useWorkspaceStore((s) => s.studyFolders);
   const upsertNote = useWorkspaceStore((s) => s.upsertNote);
@@ -459,16 +454,14 @@ export function NotesPanel() {
   function handleCreateNote() {
     const doc: PenBoxNoteDoc = {
       id: makeId('note'),
-      title: isZh ? '无标题学习笔记' : 'Untitled Study Note',
+      title: '无标题学习笔记',
       tags: activeTag ? [activeTag] : [],
       updatedAt: new Date().toISOString(),
-      content: isZh
-        ? `# 新笔记\n\n- [ ] 记录核心概念\n- [ ] 整理例题与疑问\n`
-        : `# New Note\n\n- [ ] Capture key concepts\n- [ ] Summarize examples and questions\n`,
+      content: `# 新笔记\n\n- [ ] 记录核心概念\n- [ ] 整理例题与疑问\n`,
     };
     upsertNote(doc);
     selectNote(doc.id);
-    pushToast(isZh ? '已新建笔记' : 'New note created', 'success');
+    pushToast('已新建笔记', 'success');
   }
 
   function patchActiveNote(patch: Partial<Omit<PenBoxNoteDoc, 'id'>>) {
@@ -509,7 +502,7 @@ export function NotesPanel() {
       });
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      pushToast(isZh ? '笔记已自动保存至本地' : 'Note saved locally', 'success');
+      pushToast('笔记已自动保存至本地', 'success');
     }
   }
 
@@ -526,16 +519,12 @@ export function NotesPanel() {
       );
       pushToast(
         result.simulated
-          ? isZh
-            ? `已下载 ${filename}`
-            : `Downloaded ${filename}`
-          : isZh
-            ? `已导出至 ${result.savedPath}`
-            : `Saved to ${result.savedPath}`,
+          ? `已下载 ${filename}`
+          : `已导出至 ${result.savedPath}`,
         'success'
       );
     } catch {
-      pushToast(isZh ? '导出失败，请检查学习文件夹权限' : 'Export failed', 'warning');
+      pushToast('导出失败，请检查学习文件夹权限', 'warning');
     }
   }
 
@@ -553,7 +542,7 @@ export function NotesPanel() {
             </span>
             <GlassButton size="sm" variant="accent" onClick={handleCreateNote} className="h-7 px-2.5">
               <Plus className="size-3.5" />
-              {isZh ? '新建笔记' : 'New'}
+              {'新建笔记'}
             </GlassButton>
           </div>
 
@@ -581,7 +570,7 @@ export function NotesPanel() {
                     : 'border-[var(--glass-border-subtle)] bg-black/10 text-[var(--glass-text-secondary)] hover:bg-[var(--glass-surface-hover)]'
                 )}
               >
-                {isZh ? '全部' : 'All'}
+                {'全部'}
               </button>
               {allTags.map((tag) => (
                 <button
@@ -605,7 +594,7 @@ export function NotesPanel() {
         <div className="glass-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
           {filteredNotes.length === 0 ? (
             <div className="py-8 text-center text-xs text-[var(--glass-text-muted)]">
-              {isZh ? '没有匹配的笔记' : 'No matching notes'}
+              {'没有匹配的笔记'}
             </div>
           ) : (
             filteredNotes.map((note) => {
@@ -615,7 +604,7 @@ export function NotesPanel() {
                 .replace(/[`*_>]/g, '')
                 .trim()
                 .slice(0, 68);
-              const dateLabel = new Intl.DateTimeFormat(isZh ? 'zh-CN' : 'en-US', {
+              const dateLabel = new Intl.DateTimeFormat('zh-CN', {
                 month: 'short',
                 day: 'numeric',
               }).format(new Date(note.updatedAt));
@@ -637,11 +626,11 @@ export function NotesPanel() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs font-semibold text-[var(--glass-text)]">
-                        {note.title || (isZh ? '无标题笔记' : 'Untitled')}
+                        {note.title || ('无标题笔记')}
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--glass-text-secondary)]">
-                      {preview || (isZh ? '空白内容…' : 'Empty note…')}
+                      {preview || ('空白内容…')}
                     </p>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-[var(--glass-text-muted)]">
                       <span className="font-numeric tabular-nums">{dateLabel}</span>
@@ -658,7 +647,7 @@ export function NotesPanel() {
                   <button
                     type="button"
                     onClick={() => setPendingDelete(note)}
-                    aria-label={isZh ? `删除笔记 ${note.title}` : `Delete note ${note.title}`}
+                    aria-label={`删除笔记 ${note.title}`}
                     className="absolute right-1.5 top-2 flex size-6 items-center justify-center rounded-lg text-[var(--glass-text-muted)] opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-rose-500/20 hover:text-rose-200 focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 className="size-3.5" />
@@ -676,11 +665,11 @@ export function NotesPanel() {
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
             <FileText className="size-10 text-[var(--glass-text-muted)] opacity-70" />
             <p className="text-sm text-[var(--glass-text-secondary)]">
-              {isZh ? '选择或创建一条学习笔记开始写作。' : 'Select or create a study note to begin writing.'}
+              {'选择或创建一条学习笔记开始写作。'}
             </p>
             <GlassButton variant="accent" size="sm" onClick={handleCreateNote}>
               <Plus className="size-4" />
-              {isZh ? '新建笔记' : 'New Note'}
+              {'新建笔记'}
             </GlassButton>
           </div>
         ) : (
@@ -692,8 +681,8 @@ export function NotesPanel() {
                   type="text"
                   value={activeNote.title}
                   onChange={(e) => patchActiveNote({ title: e.target.value })}
-                  placeholder={isZh ? '输入笔记标题…' : 'Note title…'}
-                  aria-label={isZh ? '笔记标题' : 'Note title'}
+                  placeholder={'输入笔记标题…'}
+                  aria-label={'笔记标题'}
                   className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] hover:bg-black/10 focus:border-[var(--scene-accent)] focus:bg-black/15 focus:outline-none"
                 />
                 <label className="flex items-center gap-1.5 rounded-xl border border-[var(--glass-border-subtle)] bg-black/15 px-2.5 py-1 sm:w-48">
@@ -711,8 +700,8 @@ export function NotesPanel() {
                       patchActiveNote({ tags: parsed });
                     }}
                     onBlur={() => setTagsDraft(null)}
-                    placeholder={isZh ? '标签，逗号分隔' : 'tags, comma separated'}
-                    aria-label={isZh ? '笔记标签' : 'Note tags'}
+                    placeholder={'标签，逗号分隔'}
+                    aria-label={'笔记标签'}
                     className="min-w-0 flex-1 bg-transparent text-[11px] text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:outline-none"
                   />
                 </label>
@@ -727,13 +716,13 @@ export function NotesPanel() {
                 <div
                   className="inline-flex rounded-xl border border-[var(--glass-border-subtle)] bg-black/15 p-0.5"
                   role="group"
-                  aria-label={isZh ? '编辑视图模式' : 'Editor view mode'}
+                  aria-label={'编辑视图模式'}
                 >
                   {(
                     [
-                      { id: 'edit', label: isZh ? '编辑' : 'Edit', icon: PenLine },
-                      { id: 'split', label: isZh ? '分栏' : 'Split', icon: Columns2 },
-                      { id: 'preview', label: isZh ? '预览' : 'Preview', icon: Eye },
+                      { id: 'edit', label: '编辑', icon: PenLine },
+                      { id: 'split', label: '分栏', icon: Columns2 },
+                      { id: 'preview', label: '预览', icon: Eye },
                     ] as const
                   ).map((item) => {
                     const Icon = item.icon;
@@ -786,11 +775,9 @@ export function NotesPanel() {
                     onChange={(e) => patchActiveNote({ content: e.target.value })}
                     onKeyDown={handleEditorKeyDown}
                     placeholder={
-                      isZh
-                        ? '使用 Markdown 书写笔记，支持 - [ ] 交互待办框、代码块与引用…'
-                        : 'Write in Markdown — supports interactive - [ ] checklists, code blocks, quotes…'
+                      '使用 Markdown 书写笔记，支持 - [ ] 交互待办框、代码块与引用…'
                     }
-                    aria-label={isZh ? 'Markdown 编辑器' : 'Markdown editor'}
+                    aria-label={'Markdown 编辑器'}
                     className="glass-scroll h-full min-h-[240px] w-full flex-1 resize-none bg-transparent p-4 font-mono text-xs leading-relaxed text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:outline-none"
                   />
                 </div>
@@ -801,7 +788,7 @@ export function NotesPanel() {
                   <MarkdownPreview
                     markdown={activeNote.content}
                     onToggleCheckbox={handleToggleCheckbox}
-                    isZh={isZh}
+                   
                   />
                 </div>
               )}
@@ -822,13 +809,11 @@ export function NotesPanel() {
           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-modal w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 outline-none">
             <LiquidGlassSurface variant="elevated" className="rounded-2xl p-6">
               <AlertDialog.Title className="text-balance text-base font-semibold text-[var(--glass-text)]">
-                {isZh ? '确认删除该笔记？' : 'Delete this note?'}
+                {'确认删除该笔记？'}
               </AlertDialog.Title>
               <AlertDialog.Description className="mt-2 text-pretty text-sm text-[var(--glass-text-secondary)]">
                 {pendingDelete
-                  ? isZh
-                    ? `「${pendingDelete.title}」将被永久移除。`
-                    : `"${pendingDelete.title}" will be permanently deleted.`
+                  ? `「${pendingDelete.title}」将被永久移除。`
                   : ''}
               </AlertDialog.Description>
               <div className="mt-6 flex items-center justify-end gap-2.5">
@@ -849,7 +834,7 @@ export function NotesPanel() {
                           const next = notes.find((n) => n.id !== id);
                           selectNote(next?.id ?? '');
                         }
-                        pushToast(isZh ? '已删除笔记' : 'Note deleted', 'info');
+                        pushToast('已删除笔记', 'info');
                         setPendingDelete(null);
                       }
                     }}

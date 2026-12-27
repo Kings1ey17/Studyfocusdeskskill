@@ -20,6 +20,41 @@ describe('Studyfocusdeskskill workspace store', () => {
     expect(tokyo.hours).toBe('21');
   });
 
+  it('starts clean with zero demo pollution and supports explicit opt-in demo logs', () => {
+    const store = useWorkspaceStore.getState();
+    expect(store.focusLogs).toEqual([]);
+    expect(store.hydration.todayCups).toBe(0);
+    expect(store.tasks.every((t) => !t.completed)).toBe(true);
+    expect(store.furniture.deskMatStyle).toBe('wool-felt');
+    expect(store.furniture.computerStyle).toBe('studio-display');
+
+    store.loadDemoFocusLogs();
+    expect(useWorkspaceStore.getState().focusLogs.length).toBeGreaterThan(0);
+    expect(useWorkspaceStore.getState().focusLogs.every((l) => l.isDemo)).toBe(true);
+
+    // Add a real focus log and confirm exportBackupJson excludes demo logs
+    useWorkspaceStore.setState((s) => ({
+      focusLogs: [
+        ...s.focusLogs,
+        {
+          id: 'real-1',
+          date: toDateKey(new Date()),
+          durationMinutes: 25,
+          focusModeId: 'standard-study',
+          completedAt: new Date().toISOString(),
+        },
+      ],
+    }));
+
+    const exported = JSON.parse(useWorkspaceStore.getState().exportBackupJson()) as {
+      focusLogs: Array<{ id: string; isDemo?: boolean }>;
+    };
+    expect(exported.focusLogs.map((l) => l.id)).toEqual(['real-1']);
+
+    useWorkspaceStore.getState().clearDemoFocusLogs();
+    expect(useWorkspaceStore.getState().focusLogs.map((l) => l.id)).toEqual(['real-1']);
+  });
+
   it('completes a focus phase, increments round, and logs session', () => {
     const store = useWorkspaceStore.getState();
     const initialLogs = store.focusLogs.length;
@@ -38,18 +73,63 @@ describe('Studyfocusdeskskill workspace store', () => {
     expect(next.focusLogs.length).toBe(initialLogs + 1);
   });
 
+  it('does NOT reset timer or mutate sidebarCollapsed when re-selecting the active focus mode or starting timer', () => {
+    useWorkspaceStore.setState((s) => ({
+      sidebarCollapsed: false,
+      timer: {
+        ...s.timer,
+        activeFocusModeId: 'standard-study',
+        remainingSeconds: 742,
+        totalPhaseSeconds: 1500,
+        isRunning: true,
+      },
+    }));
+
+    useWorkspaceStore.getState().setActiveFocusMode('standard-study');
+    let next = useWorkspaceStore.getState();
+    expect(next.timer.remainingSeconds).toBe(742);
+    expect(next.timer.isRunning).toBe(true);
+    expect(next.sidebarCollapsed).toBe(false);
+
+    // Switching to deep-focus updates mode but keeps sidebarCollapsed unchanged
+    useWorkspaceStore.getState().setActiveFocusMode('deep-focus');
+    useWorkspaceStore.getState().startTimer();
+    next = useWorkspaceStore.getState();
+    expect(next.timer.activeFocusModeId).toBe('deep-focus');
+    expect(next.timer.isRunning).toBe(true);
+    expect(next.sidebarCollapsed).toBe(false);
+  });
+
   it('enforces Apple-style Focus Mode app whitelist blocking', () => {
     const store = useWorkspaceStore.getState();
     const google = store.connectors.find((c) => c.id === 'google')!;
     const gemini = store.connectors.find((c) => c.id === 'gemini')!;
 
-    // Standard study allows all connectors
     expect(store.checkConnectorAccess(google).allowed).toBe(true);
 
-    // Deep Focus blocks non-whitelisted Google, allows whitelisted Gemini
     store.setActiveFocusMode('deep-focus');
     expect(useWorkspaceStore.getState().checkConnectorAccess(google).allowed).toBe(false);
     expect(useWorkspaceStore.getState().checkConnectorAccess(gemini).allowed).toBe(true);
+  });
+
+  it('supports Pen Box quick-note capture, GlassBoard workspaces, and desk mat switching', () => {
+    const store = useWorkspaceStore.getState();
+    store.quickAddPenBoxNote('测试灵感');
+    const quickDoc = useWorkspaceStore.getState().notes.find((n) => n.id === 'note-quick');
+    expect(quickDoc?.content).toContain('测试灵感');
+
+    const wsId = store.addWorkspace({
+      name: '算法冲刺',
+      description: '刷题与复习',
+      connectorIds: ['github'],
+      folderIds: ['folder-main'],
+    });
+    expect(useWorkspaceStore.getState().workspaces.some((w) => w.id === wsId)).toBe(true);
+    store.deleteWorkspace(wsId);
+    expect(useWorkspaceStore.getState().workspaces.some((w) => w.id === wsId)).toBe(false);
+
+    store.setDeskMatStyle('charcoal-leather');
+    expect(useWorkspaceStore.getState().furniture.deskMatStyle).toBe('charcoal-leather');
   });
 
   it('triggers hydration reminder after interval and resets on drinkWater()', () => {
@@ -58,15 +138,12 @@ describe('Studyfocusdeskskill workspace store', () => {
       hydration: { ...s.hydration, enabled: true, intervalMinutes: 30, lastDrinkAt: now, reminderDue: false, todayCups: 2 },
     }));
 
-    // Not due yet at +10 min
     useWorkspaceStore.getState().tickHydrationCheck(now + 10 * 60 * 1000);
     expect(useWorkspaceStore.getState().hydration.reminderDue).toBe(false);
 
-    // Due at +31 min
     useWorkspaceStore.getState().tickHydrationCheck(now + 31 * 60 * 1000);
     expect(useWorkspaceStore.getState().hydration.reminderDue).toBe(true);
 
-    // Sip clears reminder and increments count
     useWorkspaceStore.getState().drinkWater(now + 32 * 60 * 1000);
     const after = useWorkspaceStore.getState().hydration;
     expect(after.reminderDue).toBe(false);
@@ -75,6 +152,8 @@ describe('Studyfocusdeskskill workspace store', () => {
 
   it('filters Apple Reminders smart lists correctly', () => {
     const today = toDateKey(new Date());
+    // Complete one starter task explicitly since clean default has zero pre-completed tasks
+    useWorkspaceStore.getState().toggleTaskComplete('task-2');
     const tasks = useWorkspaceStore.getState().tasks;
 
     const todayList = filterTasksBySmartList(tasks, 'today', today);
@@ -83,7 +162,7 @@ describe('Studyfocusdeskskill workspace store', () => {
 
     expect(todayList.every((t) => !t.completed && t.dueDate === today)).toBe(true);
     expect(flaggedList.every((t) => !t.completed && t.flagged)).toBe(true);
-    expect(completedList.length).toBeGreaterThanOrEqual(1);
+    expect(completedList.length).toBe(1);
     expect(completedList.every((t) => t.completed)).toBe(true);
   });
 
