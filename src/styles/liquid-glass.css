@@ -1,0 +1,157 @@
+/* Apple macOS Tahoe inspired Liquid Glass & Frosted Glass Surfaces
+ * Placed inside @layer components so Tailwind positioning utilities (fixed/absolute/sticky)
+ * always retain proper cascade precedence.
+ */
+@layer components {
+  .lg-surface {
+    position: relative;
+    color: var(--glass-text);
+    border: 1px solid var(--glass-border-subtle);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-top),
+      inset 0 -1px 0 0 var(--glass-rim-bottom),
+      var(--glass-shadow);
+  }
+
+  .lg-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.05) 32%,
+      rgba(255, 255, 255, 0) 62%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+    z-index: 0;
+  }
+
+  .lg-surface > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .lg-clear {
+    background: var(--glass-clear-bg);
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.65)) saturate(165%);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 0.65)) saturate(165%);
+    border-color: var(--glass-border);
+  }
+
+  .lg-frosted {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0) 100%),
+      var(--glass-frosted-bg);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 185%));
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 185%));
+    border-color: var(--glass-border);
+  }
+
+  .lg-sidebar {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.01) 30%, rgba(255, 255, 255, 0) 100%),
+      var(--glass-sidebar-bg);
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 185%));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.15)) saturate(var(--glass-saturate, 185%));
+    border-color: var(--glass-border);
+  }
+
+  .lg-elevated {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 35%),
+      var(--glass-elevated-bg);
+    backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.3)) saturate(190%);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.3)) saturate(190%);
+    border-color: var(--glass-border);
+  }
+
+  .lg-refract-edge {
+    position: relative;
+  }
+
+  .lg-refract-enabled .lg-refract-edge::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.70) 0%,
+      rgba(255, 255, 255, 0.16) 24%,
+      rgba(255, 255, 255, 0.03) 56%,
+      rgba(255, 255, 255, 0.34) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    z-index: 2;
+  }
+
+  .lg-refract-enabled .lg-refract-lens {
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(195%) url(#liquid-glass-refract);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(195%);
+  }
+
+  [data-glass-tone='warm-mist'] .lg-surface::before {
+    background: linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.60) 0%,
+      rgba(255, 255, 255, 0.12) 40%,
+      rgba(255, 255, 255, 0) 72%
+    );
+  }
+
+  .lg-interactive {
+    transition: transform 180ms ease-out, opacity 180ms ease-out, background-color 180ms ease-out, border-color 180ms ease-out;
+  }
+  .lg-interactive:hover {
+    background-color: var(--glass-surface-hover);
+  }
+  .lg-interactive:active {
+    transform: scale(0.985);
+  }
+}
+
+/* Accessibility: honor reduced transparency */
+@media (prefers-reduced-transparency: reduce) {
+  .lg-clear,
+  .lg-frosted,
+  .lg-sidebar,
+  .lg-elevated,
+  .lg-refract-enabled .lg-refract-lens {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--glass-elevated-bg);
+  }
+}
+
+/* Subtle custom glass scrollbar */
+.glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+.glass-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+.glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+[data-glass-tone='warm-mist'] .glass-scroll {
+  scrollbar-color: rgba(48, 38, 26, 0.20) transparent;
+}
+[data-glass-tone='warm-mist'] .glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(48, 38, 26, 0.20);
+}

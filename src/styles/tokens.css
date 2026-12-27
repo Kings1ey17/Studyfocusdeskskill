@@ -1,0 +1,83 @@
+:root {
+  /* Semantic Z-Index Scale (no arbitrary z-* allowed) */
+  --z-backdrop: 0;
+  --z-window: 10;
+  --z-desk: 20;
+  --z-clock: 30;
+  --z-sidebar: 40;
+  --z-popover: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Adaptive Wallpaper Defaults (updated dynamically from active preset) */
+  --scene-tint: rgba(244, 240, 232, 0.14);
+  --scene-accent: #d9913b;
+  --scene-accent-soft: rgba(217, 145, 59, 0.18);
+  --scene-scrim: rgba(12, 18, 26, 0.22);
+
+  /* Adjustable Glass Parameters */
+  --glass-blur: 24px;
+  --glass-saturate: 185%;
+
+  /* Apple macOS Tahoe Adaptive Crystal Liquid Glass (Default Tone: adaptive) */
+  --glass-clear-bg: rgba(15, 21, 30, 0.26);
+  --glass-frosted-bg: rgba(14, 19, 28, 0.28);
+  --glass-elevated-bg: rgba(14, 19, 27, 0.78);
+  --glass-sidebar-bg: rgba(13, 18, 26, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.28);
+  --glass-border-subtle: rgba(255, 255, 255, 0.15);
+  --glass-rim-top: rgba(255, 255, 255, 0.58);
+  --glass-rim-bottom: rgba(255, 255, 255, 0.09);
+  --glass-shadow:
+    0 24px 60px -20px rgba(4, 9, 18, 0.50),
+    0 6px 18px -6px rgba(4, 9, 18, 0.26);
+  --glass-text: #f8fafc;
+  --glass-text-secondary: rgba(241, 245, 249, 0.80);
+  --glass-text-muted: rgba(226, 232, 240, 0.58);
+  --glass-surface-hover: rgba(255, 255, 255, 0.12);
+  --glass-surface-active: rgba(255, 255, 255, 0.20);
+  --glass-input-bg: rgba(255, 255, 255, 0.09);
+  --glass-divider: rgba(255, 255, 255, 0.12);
+}
+
+[data-glass-tone='obsidian'] {
+  --glass-clear-bg: rgba(11, 15, 22, 0.54);
+  --glass-frosted-bg: rgba(10, 14, 20, 0.62);
+  --glass-elevated-bg: rgba(9, 12, 18, 0.88);
+  --glass-sidebar-bg: rgba(9, 12, 18, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-subtle: rgba(255, 255, 255, 0.09);
+  --glass-rim-top: rgba(255, 255, 255, 0.26);
+  --glass-text: #f1f5f9;
+  --glass-text-secondary: rgba(203, 213, 225, 0.80);
+  --glass-text-muted: rgba(148, 163, 184, 0.68);
+  --glass-surface-hover: rgba(255, 255, 255, 0.08);
+  --glass-surface-active: rgba(255, 255, 255, 0.15);
+  --glass-input-bg: rgba(255, 255, 255, 0.06);
+  --glass-divider: rgba(255, 255, 255, 0.09);
+}
+
+[data-glass-tone='warm-mist'] {
+  --glass-clear-bg: rgba(252, 249, 243, 0.58);
+  --glass-frosted-bg: rgba(252, 248, 241, 0.70);
+  --glass-elevated-bg: rgba(252, 249, 244, 0.90);
+  --glass-sidebar-bg: rgba(250, 246, 239, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.84);
+  --glass-border-subtle: rgba(68, 56, 42, 0.12);
+  --glass-rim-top: rgba(255, 255, 255, 0.96);
+  --glass-rim-bottom: rgba(68, 56, 42, 0.07);
+  --glass-shadow:
+    0 22px 48px -18px rgba(48, 36, 22, 0.22),
+    0 4px 12px -4px rgba(48, 36, 22, 0.10);
+  --glass-text: #221d17;
+  --glass-text-secondary: rgba(44, 37, 29, 0.78);
+  --glass-text-muted: rgba(82, 70, 56, 0.60);
+  --glass-surface-hover: rgba(48, 38, 26, 0.06);
+  --glass-surface-active: rgba(48, 38, 26, 0.11);
+  --glass-input-bg: rgba(255, 255, 255, 0.62);
+  --glass-divider: rgba(62, 50, 36, 0.11);
+}

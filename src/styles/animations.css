@@ -1,0 +1,250 @@
+/* GPU compositor-only animations (transform & opacity only) */
+
+@keyframes glass-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes water-ripple {
+  0% {
+    opacity: 0.68;
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 0.22;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.36);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(2px, -28px, 0) scale(1.05);
+  }
+}
+
+@keyframes steam-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scaleX(0.9);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.28;
+    transform: translate3d(4px, -16px, 0) scaleX(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-2px, -32px, 0) scaleX(1.25);
+  }
+}
+
+@keyframes cup-glow-breathe {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cup-sip-bob {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  32% {
+    transform: translate3d(0, -10px, 0) rotate(-7deg);
+  }
+  65% {
+    transform: translate3d(0, -6px, 0) rotate(-4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes droplet-glint {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes cat-ear-twitch {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-8deg);
+  }
+  92% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes cat-breathe {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.045);
+  }
+}
+
+@keyframes candle-flicker {
+  0%, 100% {
+    opacity: 0.92;
+    transform: scale(1) translateY(0);
+  }
+  35% {
+    opacity: 0.78;
+    transform: scale(0.94, 1.06) translateY(-0.5px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04, 0.96) translateY(0.5px);
+  }
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sun-ray-sway {
+  0%, 100% {
+    opacity: 0.34;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.52;
+    transform: translate3d(8px, 0, 0);
+  }
+}
+
+.anim-glass-enter {
+  animation: glass-enter 200ms ease-out both;
+}
+
+.anim-water-ripple {
+  animation: water-ripple 2.8s ease-out infinite;
+}
+
+.anim-bubble-rise {
+  animation: bubble-rise 2.6s ease-in infinite;
+}
+
+.anim-steam-drift {
+  animation: steam-drift 3.4s ease-out infinite;
+}
+
+.anim-cup-glow {
+  animation: cup-glow-breathe 2.6s ease-in-out infinite;
+}
+
+.anim-cup-sip {
+  animation: cup-sip-bob 520ms ease-out 1;
+}
+
+.anim-droplet-glint {
+  animation: droplet-glint 2.2s ease-in-out infinite;
+}
+
+.anim-cat-ear {
+  transform-origin: bottom center;
+  animation: cat-ear-twitch 6.5s ease-in-out infinite;
+}
+
+.anim-cat-breathe {
+  transform-origin: bottom center;
+  animation: cat-breathe 3.8s ease-in-out infinite;
+}
+
+.anim-candle-flicker {
+  transform-origin: bottom center;
+  animation: candle-flicker 1.9s ease-in-out infinite;
+}
+
+.anim-vinyl-spin {
+  animation: vinyl-spin 6s linear infinite;
+}
+
+.anim-sun-ray {
+  animation: sun-ray-sway 9s ease-in-out infinite;
+}
+
+/* Pause loops when app is hidden/reduced motion requested */
+@media (prefers-reduced-motion: reduce) {
+  .anim-glass-enter,
+  .anim-water-ripple,
+  .anim-bubble-rise,
+  .anim-steam-drift,
+  .anim-cup-glow,
+  .anim-cup-sip,
+  .anim-droplet-glint,
+  .anim-cat-ear,
+  .anim-cat-breathe,
+  .anim-candle-flicker,
+  .anim-vinyl-spin,
+  .anim-sun-ray {
+    animation: none !important;
+  }
+}
+
+[data-reduce-motion='true'] .anim-water-ripple,
+[data-reduce-motion='true'] .anim-bubble-rise,
+[data-reduce-motion='true'] .anim-steam-drift,
+[data-reduce-motion='true'] .anim-cup-glow,
+[data-reduce-motion='true'] .anim-droplet-glint,
+[data-reduce-motion='true'] .anim-cat-ear,
+[data-reduce-motion='true'] .anim-cat-breathe,
+[data-reduce-motion='true'] .anim-candle-flicker,
+[data-reduce-motion='true'] .anim-vinyl-spin,
+[data-reduce-motion='true'] .anim-sun-ray {
+  animation: none !important;
+}
+
+[data-page-hidden='true'] .anim-water-ripple,
+[data-page-hidden='true'] .anim-bubble-rise,
+[data-page-hidden='true'] .anim-steam-drift,
+[data-page-hidden='true'] .anim-cup-glow,
+[data-page-hidden='true'] .anim-droplet-glint,
+[data-page-hidden='true'] .anim-cat-ear,
+[data-page-hidden='true'] .anim-cat-breathe,
+[data-page-hidden='true'] .anim-candle-flicker,
+[data-page-hidden='true'] .anim-vinyl-spin,
+[data-page-hidden='true'] .anim-sun-ray {
+  animation-play-state: paused !important;
+}

@@ -1,0 +1,17 @@
+{
+  "id": "arxiv-paper-hub",
+  "nameZh": "ArXiv 论文速览",
+  "nameEn": "ArXiv Paper Hub",
+  "descriptionZh": "在侧边栏与快捷指令面板中添加 ArXiv CS.AI 最新论文入口，配合番茄钟沉浸式精读学术文献。",
+  "descriptionEn": "Adds an ArXiv CS.AI recent papers launcher to the sidebar and Command Palette for focused literature review sessions.",
+  "version": "1.0.0",
+  "author": "Studyfocusdeskskill Community",
+  "category": "custom",
+  "icon": "puzzle",
+  "slots": ["sidebar", "shortcut"],
+  "permissions": ["network:open-external"],
+  "defaultEnabled": true,
+  "quickActionLabelZh": "打开 ArXiv 最新 AI 论文",
+  "quickActionLabelEn": "Open Recent ArXiv AI Papers",
+  "quickActionUrl": "https://arxiv.org/list/cs.AI/recent"
+}
