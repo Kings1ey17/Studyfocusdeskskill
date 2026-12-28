@@ -1,3 +1,4 @@
+import { validPlacement, type Placement } from '../types/studio';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
@@ -136,7 +137,7 @@ function createDefaultFurniture(): FurnitureConfig {
   return {
     layout: 'studio',
     studioLampOn: true,
-    studioView: 'front',
+    placement: {},
     clockFace: 'digits',
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
@@ -148,6 +149,11 @@ function createDefaultFurniture(): FurnitureConfig {
     penBoxStyle: 'wood-drawer',
     decorItems: createDefaultDecor(),
   };
+}
+
+function restoreFurniture(input:Partial<FurnitureConfig> & {studioView?:unknown}) {
+  const { studioView: _obsolete, ...settings } = input;
+  return { ...settings, placement: validPlacement(settings.placement) };
 }
 
 function createDefaultWorldClocks(): WorldClockConfig[] {
@@ -493,7 +499,12 @@ export interface WorkspaceState {
   // Furniture & Scenery
   setDeskLayout: (layout: FurnitureConfig['layout']) => void;
   toggleStudioLamp: () => void;
-  setStudioView: (view: FurnitureConfig['studioView']) => void;
+  studioFocus: boolean;
+  notebookAwake: boolean;
+  setStudioFocus: (focus: boolean) => void;
+  toggleNotebook: () => void;
+  setPlacement: (placement: Placement) => void;
+  setCountdownMinutes: (minutes: number) => void;
   toggleClockFace: () => void;
   setWallpaper: (id: WallpaperId, customDataUrl?: string | null) => void;
   setWindowFrame: (frame: WindowFrameStyle) => void;
@@ -714,7 +725,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
 
       // Keep sidebar width untouched so clock & desk computer stay locked on a fixed central axis
-      startTimer: () => set((s) => ({ timer: { ...s.timer, isRunning: true } })),
+      startTimer: () => set((s) => ({ studioFocus: true, notebookAwake: true, timer: { ...s.timer, isRunning: true } })),
 
       pauseTimer: () => set((s) => ({ timer: { ...s.timer, isRunning: false } })),
 
@@ -726,8 +737,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       resetTimer: () => {
         const state = get();
-        const mode = state.focusModes.find((m) => m.id === state.timer.activeFocusModeId);
-        const seconds = getPhaseSeconds(mode, state.timer.phase);
+        const seconds = state.timer.totalPhaseSeconds;
         set((s) => ({
           timer: {
             ...s.timer,
@@ -857,7 +867,26 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       toggleClockFace: () => set((s) => ({
         furniture: { ...s.furniture, clockFace: s.furniture.clockFace === 'dials' ? 'digits' : 'dials' },
       })),
-      setStudioView: (studioView) => set((s) => ({ furniture: { ...s.furniture, studioView } })),
+      studioFocus: false,
+      notebookAwake: true,
+      setStudioFocus: (studioFocus) => set((s) => ({
+        studioFocus,
+        notebookAwake: true,
+        glassBoardOpen: false,
+        activeRoute: 'home',
+        timer: studioFocus ? s.timer : { ...s.timer, isRunning: false },
+      })),
+      toggleNotebook: () => set((s) => ({ notebookAwake: !s.notebookAwake })),
+      setPlacement: (placement) => set((s) => ({
+        furniture: { ...s.furniture, placement: validPlacement(placement) },
+      })),
+      setCountdownMinutes: (minutes) => {
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || get().timer.isRunning) return;
+        const seconds = minutes * 60;
+        set((s) => ({
+          timer: { ...s.timer, mode: 'pomodoro', phase: 'focus', totalPhaseSeconds: seconds, remainingSeconds: seconds },
+        }));
+      },
       toggleStudioLamp: () => set((s) => ({
         furniture: { ...s.furniture, studioLampOn: !s.furniture.studioLampOn },
       })),
@@ -1281,7 +1310,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             furniture: data.furniture
               ? {
                   ...s.furniture,
-                  ...data.furniture,
+                  ...restoreFurniture(data.furniture),
                   deskMatStyle: data.furniture.deskMatStyle ?? s.furniture.deskMatStyle,
                 }
               : s.furniture,
@@ -1349,6 +1378,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set({
           activeRoute: 'home',
           sidebarCollapsed: false,
+          studioFocus: false,
+          notebookAwake: true,
+          glassBoardOpen: false,
           furniture: createDefaultFurniture(),
           worldClocks: createDefaultWorldClocks(),
           focusModes: modes,
@@ -1382,7 +1414,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'studyfocusdeskskill-v2',
-      version: 4,
+      version: 5,
       migrate: (persisted: unknown, version: number) => {
         const p = (persisted ?? {}) as Partial<WorkspaceState> & {
           settings?: Partial<AppSettings>;
@@ -1395,7 +1427,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           ...p,
           furniture: {
             ...defFurniture,
-            ...(p.furniture ?? {}),
+            ...restoreFurniture(p.furniture ?? {}),
             deskSurface: shouldUpgradeScene ? defFurniture.deskSurface : (p.furniture?.deskSurface ?? defFurniture.deskSurface),
             deskMatStyle: p.furniture?.deskMatStyle ?? defFurniture.deskMatStyle,
             penBoxStyle: version < 3 && p.furniture?.penBoxStyle === 'frosted-acrylic'

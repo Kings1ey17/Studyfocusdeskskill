@@ -1,25 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { WallpaperPreset } from '../../types/workspace';
 import { resolveActiveWallpaperPreset } from './WindowBackdrop';
 import { inferLighting } from './studioLight';
+import { ItemLayer, objectLayers } from './StudioItems';
+import type { Placement } from '../../types/studio';
 
 interface Scene {
   id: number;
   photo: string;
   foreground: string;
   preset: WallpaperPreset['id'];
-  crop: number;
-  side: boolean;
+  layers: ReturnType<typeof objectLayers>;
 }
-
-const crops: Record<WallpaperPreset['id'], number> = {
-  alpine_morning: 52,
-  coastal_sunset: 73,
-  kyoto_rain: 32,
-  nordic_snow: 35,
-  sakura_lake: 61,
-};
 
 async function loadImage(src: string) {
   const img = new Image();
@@ -40,7 +33,7 @@ function matchPhoto(img: HTMLImageElement) {
   return inferLighting(ctx.getImageData(0, 0, 8, 8).data);
 }
 
-export function StudioScene({ onViewReady }: { onViewReady: (side: boolean) => void }) {
+export function StudioScene({ placement, phoneOn }: { placement: Placement; phoneOn: boolean }) {
   const furniture = useWorkspaceStore((s) => s.furniture);
   const dim = useWorkspaceStore((s) =>
     s.timer.isRunning
@@ -50,8 +43,7 @@ export function StudioScene({ onViewReady }: { onViewReady: (side: boolean) => v
   const pushToast = useWorkspaceStore((s) => s.pushToast);
   const preset = resolveActiveWallpaperPreset(furniture.wallpaperId);
   const custom = furniture.wallpaperId === 'custom' ? furniture.customWallpaperDataUrl : null;
-  const side = furniture.studioView === 'side';
-  const lamp = furniture.studioLampOn ? 'on' : 'off';
+  const lamp = furniture.studioLampOn;
   const sceneId = useRef(0);
   const [frames, setFrames] = useState<Scene[]>([]);
   const [failed, setFailed] = useState(false);
@@ -64,21 +56,19 @@ export function StudioScene({ onViewReady }: { onViewReady: (side: boolean) => v
       const image = loadImage(photo);
       const lighting = custom ? matchPhoto(await image) : preset.id;
       if (stale) return;
-      const foreground = `/studio/${side ? 'side-' : ''}${lighting}-${lamp}.webp`;
-      await Promise.all([image, loadImage(foreground)]);
+      const foreground = `/studio/${lighting}.webp`;
+      const layers = objectLayers(placement, lighting, lamp);
+      await Promise.all([image, loadImage(foreground), ...layers.map((layer) => loadImage(layer.src))]);
       if (stale) return;
       const next = {
         id: ++sceneId.current,
         foreground,
         photo,
-        side,
+        layers,
         preset: lighting,
-        crop: custom ? 50 : crops[lighting],
       };
-      // Fade the *outgoing* pair above the decoded scene. The window is never empty.
-      // Snap the interactive projection and image together on a camera cut.
-      onViewReady(side);
-      setFrames(([old]) => (old && old.side === next.side ? [next, old] : [next]));
+      // Only reveal a frame when its entire light rig is ready.
+      setFrames(([old]) => (old ? [next, old] : [next]));
       setFailed(false);
       cleanup = window.setTimeout(() => setFrames([next]), 360);
     }
@@ -91,7 +81,7 @@ export function StudioScene({ onViewReady }: { onViewReady: (side: boolean) => v
       stale = true;
       window.clearTimeout(cleanup);
     };
-  }, [lamp, side, preset, custom, pushToast, onViewReady]);
+  }, [lamp, placement, preset, custom, pushToast]);
 
   return (
     <div
@@ -101,19 +91,32 @@ export function StudioScene({ onViewReady }: { onViewReady: (side: boolean) => v
       data-error={failed || undefined}
     >
       {frames.map((scene, index) => (
-        <div className={index === 1 ? 'studio-layer outgoing' : 'studio-layer'} key={scene.id}>
-          <img className="studio-portrait" src={scene.photo} alt="" draggable={false} />
+        <div
+          className={index === 1 ? 'studio-layer outgoing' : 'studio-layer'}
+          data-light={scene.preset}
+          key={scene.id}
+        >
           <img
             className="studio-photo"
             draggable={false}
             src={scene.photo}
             alt=""
             style={{
-              objectPosition: scene.crop + '% center',
               opacity: 1 - Math.min(0.55, Math.max(0, dim)),
             }}
           />
+          <div
+            className="window-extension"
+            style={{ backgroundImage: 'url(' + scene.foreground + ')' }}
+          />
+          <div
+            className="table-extension"
+            style={{ '--edge': 'url(' + scene.foreground + ')' } as CSSProperties}
+          />
           <img className="studio-room" draggable={false} src={scene.foreground} alt="" />
+          {scene.layers.map((layer) => (
+            <ItemLayer key={layer.slot} layer={layer} phoneOn={phoneOn} />
+          ))}
         </div>
       ))}
     </div>

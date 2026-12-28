@@ -203,7 +203,7 @@ export function FurnitureStudioDrawer() {
               <Dialog.Title className="text-base font-semibold text-white">家具与窗景工坊</Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs text-[var(--glass-text-secondary)]">
                 {studio
-                  ? '窗光跟随外景变化。切换到自由搭配可单独更换家具。'
+                  ? '切换风景会同步调整桌面光线。点右上角「布置」添加物品。'
                   : '自选桌板、桌垫与摆件，搭配会自动保存。'}
               </Dialog.Description>
             </div>
@@ -227,7 +227,7 @@ export function FurnitureStudioDrawer() {
                   onClick={() => setDeskLayout('studio')}
                   preview={
                     <img
-                      src="/studio/alpine_morning-on.webp"
+                      src="/studio/alpine_morning.webp"
                       alt=""
                       className="h-8 w-12 rounded bg-sky-100 object-cover"
                     />
@@ -246,7 +246,7 @@ export function FurnitureStudioDrawer() {
                   }
                 />
               </div>
-              {studio && (
+              {studio && Object.values(furniture.placement).includes('lamp') && (
                 <button
                   type="button"
                   onClick={toggleStudioLamp}

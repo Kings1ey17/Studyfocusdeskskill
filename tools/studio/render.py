@@ -1,14 +1,12 @@
 """Render from repo root with Blender 4.3's bpy. See tools/studio/README.md."""
 
 import os
-import random
 
 import bpy as b
 from pathlib import Path
 from math import cos, sin, pi, radians as rad
 from mathutils import Vector
 
-random.seed(11)
 b.ops.wm.read_factory_settings(use_empty=True)
 s = b.context.scene
 root = Path(__file__).resolve().parents[2] / "public"
@@ -16,7 +14,7 @@ out = Path(os.environ.get("STUDIO_OUT", root / "studio"))
 out.mkdir(exist_ok=True)
 r = s.render
 r.engine = "CYCLES"
-r.resolution_x = int(os.getenv("WIDTH", 1840))
+r.resolution_x = int(os.getenv("WIDTH", 1920))
 r.resolution_y = int(r.resolution_x * 0.625)
 r.resolution_percentage = 100
 r.film_transparent = True
@@ -39,14 +37,14 @@ s.view_settings.view_transform = "AgX"
 s.view_settings.look = "AgX - Medium High Contrast"
 s.world = b.data.worlds.new("Surround")
 s.world.use_nodes = True
-s.world.node_tree.nodes["Background"].inputs[0].default_value = (0.14, 0.16, 0.20, 1)
+s.world.node_tree.nodes["Background"].inputs[0].default_value = (0.052, 0.060, 0.074, 1)
 
 
 def rgb(hexval):
     return tuple((int(hexval[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (1,)
 
 
-def mat(name, col, rough=0.45, metal=0, bump=0, scale=500, emission=0, glass=0):
+def mat(name, col, rough=0.45, metal=0, bump=0, scale=500, emission=0):
     m = b.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -58,9 +56,6 @@ def mat(name, col, rough=0.45, metal=0, bump=0, scale=500, emission=0, glass=0):
     if emission:
         inp["Emission Color"].default_value = rgb(col)
         inp["Emission Strength"].default_value = emission
-    if glass:
-        inp["Transmission Weight"].default_value = 1
-        inp["IOR"].default_value = glass
     if bump:
         tex = nt.nodes.new("ShaderNodeTexNoise")
         tex.inputs["Scale"].default_value = scale
@@ -183,18 +178,16 @@ def font(name):
     return fonts[name]
 
 
-def label(txt, loc, size, m, face="Sans-Bold", align="CENTER", top=False):
+def label(txt, loc, size, m):
     d = b.data.curves.new("Print", "FONT")
     d.body = txt
     d.size = size
-    d.align_x = align
+    d.align_x = "CENTER"
     d.align_y = "CENTER"
-    d.font = font(face)
+    d.font = font("Sans-Bold")
     d.resolution_u = 5
     d.materials.append(m)
     o = obj(txt, d, loc)
-    if not top:
-        o.rotation_euler[0] = pi / 2
     return o
 
 
@@ -243,416 +236,449 @@ def texplane(loc, width, height):
 
 black = mat("Anodised black", "191c22", 0.32, 0.6)
 rubber = mat("Rubber", "101017", 0.56)
-absblack = mat("ABS graphite", "26272b", 0.4)
 al = mat("Satin aluminium", "b6bcc1", 0.32, 0.83)
 silver = mat("Silver", "e1e4e8", 0.24, 0.74)
 chrome = mat("Chrome", "dadfe4", 0.12, 1)
 ceramic = mat("Ivory ABS", "eeede8", 0.31)
-wall = mat("Warm plaster", "a7a7a6", 0.87, 0, 0.1, 344)
-desk = mat("Fenix graphite", "424244", 0.48, 0.14, 0.1, 390)
-felt = mat("Marl felt", "aaa9a7", 0.88, 0, 0.56, 425)
-ink = mat("Ink", "0d0e13", 0.7)
-paper = mat("Uncoated", "f0efe9", 0.65, 0, 0.045, 240)
-blue = mat("Ultramarine", "153489", 0.61)
-opal = mat("Diffuser", "fff9ee", 0.33, 0, emission=6)
-gl = mat("Smoked glass", "e4e8ea", 0.04, 0, glass=1.5)
-led = mat("Signal", "39ff33", 0.26, 0, emission=0.64)
-# A perspective camera with lens shift keeps the verticals parallel.
-cam = obj("Seated", b.data.cameras.new("Seated"), (0, -1.58, 0.525))
-s.camera = cam
-cam.rotation_euler[0] = pi / 2
-cam.data.lens = 36
-cam.data.shift_y = -0.134
-# plaster return and floor-to-ceiling glazing
-block((0.822, 0.54, 0.5), (2.726, 0.10, 3), wall, 0.004)
-block((1.31, 0, 0.5), (0.06, 3, 3), wall)
-block((0, 0, -0.8), (4, 4, 0.05), wall)
-for x, y, w, d, m in [
-    (-0.566, 0.528, 0.052, 0.108, black),
-    (-0.595, 0.50, 0.008, 0.06, al),
-    (-0.604, 0.541, 0.015, 0.05, black),
-    (-0.551, 0.479, 0.018, 0.027, absblack),
-    (-1.072, 0.53, 0.032, 0.084, black),
-]:
-    block((x, y, 0.35), (w, d, 2.4), m, 0.0015)
-block((-0.97, 0.51, 0.055), (0.83, 0.12, 0.042), black, 0.002)
-block((-0.97, 0.45, 0.076), (0.83, 0.04, 0.007), al)
-reflection = texplane((-0.65, 0.71, 0.41), 1.1, 0.62)
-# Table, dense felt desk pad
-block((0, 0, -0.021), (1.96, 0.87, 0.042), desk, 0.007)
-block((0, -0.147, 0.0026), (1.008, 0.456, 0.0052), felt, 0.0024)
-# Monitor, suspended light, riser
-block((0, 0.233, 0.34), (0.776, 0.042, 0.455), black, 0.009)
-block((0, 0.209, 0.34), (0.771, 0.009, 0.448), ink, 0.004)
-block(
-    (0, 0.203, 0.34),
-    (0.750, 0.004, 0.427),
-    mat("Panel", "eaeae8", 0.34, emission=0.46),
-    0.002,
-)
-block((0, 0.334, 0.308), (0.066, 0.047, 0.577), al, 0.005)
-block((0, 0.349, 0.618), (0.033, 0.038, 0.27), al, 0.003)
-block((0, 0.178, 0.743), (0.033, 0.353, 0.023), al, 0.004)
-block((0, 0.021, 0.734), (0.927, 0.091, 0.016), al, 0.006)
-block((0, 0.020, 0.725), (0.914, 0.080, 0.005), opal, 0.002)
-block((0, 0.227, 0.011), (0.658, 0.215, 0.017), al, 0.007)
-block((0, 0.227, 0.004), (0.644, 0.205, 0.008), rubber, 0.003)
-block((0, 0.157, 0.053), (0.184, 0.054, 0.067), black, 0.006)
-block((0, 0.129, 0.053), (0.172, 0.004, 0.053), led, 0.002)
-for x in (-0.225, 0.225):
-    block((x, 0.201, 0.064), (0.10, 0.11, 0.091), absblack, 0.022)
-    for a, dep, m in [
-        (0.039, 0.144, black),
-        (0.036, 0.142, rubber),
-        (0.029, 0.14, black),
-        (0.024, 0.139, rubber),
-        (0.014, 0.138, absblack),
-    ]:
-        cyl((x, dep, 0.065), a, 0.004, m, 0.001, "Y")
-# Lighting sources
-window = light(
-    "Window", (-0.86, 0.442, 0.61), (0.02, -0.11, 0.215), 29, "fff0de", 0.85, 1.22
-)
-soft = light("Bounce", (0.76, -1.12, 1.1), (0.12, 0.2, 0.13), 12, "edf3ff", 1.42, 1.12)
-practical = light("Task", (0, 0.02, 0.718), (0, -0.28, 0.0), 9, "fff8ed", 0.83, 0.069)
-sun = light("Low sun", (-1.4, 1.5, 1), (0.13, -0.4, 0.05), 75, "ffe2b6", 0.18, 0.18)
-
-
-# Typographic prints sit at three different distances from the wall.
-def print_frame(x, y, z, w, h):
-    block((x, y + 0.012, z), (w + 0.018, 0.022, h + 0.018), black, 0.002)
-    block((x, y - 0.0005, z), (w, 0.004, h), paper)
-
-
-print_frame(-0.324, 0.459, 0.608, 0.389, 0.547)
-label("”", (-0.49, 0.454, 0.646), 0.32, ink, align="LEFT")
-for j, word in enumerate(("make", "time", "count")):
-    z = 0.57 - 0.034 * j
-    label(word, (-0.503, 0.453, z), 0.021, ink, align="LEFT")
-    block((-0.38, 0.454, z), (0.091, 0.001, 0.016), ink, 0)
-label(
-    "STUDIES   IN   TIME       /       01",
-    (-0.48, 0.454, 0.843),
-    0.011,
-    ink,
-    align="LEFT",
-)
-print_frame(0.357, 0.448, 0.347, 0.384, 0.525)
-block((0.357, 0.444, 0.376), (0.325, 0.002, 0.407), blue, 0)
-label("Bleu  de  nuit", (0.362, 0.444, 0.154), 0.029, ink, "Serif-Italic")
-label("M U S É E    D E S    A R T S", (0.362, 0.444, 0.124), 0.009, ink)
-print_frame(0.744, 0.426, 0.43, 0.346, 0.501)
-block((0.735, 0.421, 0.57), (0.236, 0.002, 0.133), ink, 0)
-block((0.735, 0.419, 0.565), (0.148, 0.002, 0.078), paper, 0.001)
-block((0.735, 0.416, 0.555), (0.136, 0.002, 0.047), absblack, 0)
-for a, m in [
-    (0.042, ink),
-    (0.037, paper),
-    (0.033, black),
-    (0.028, absblack),
-    (0.02, ink),
-    (0.014, black),
-]:
-    cyl((0.755, 0.410 + a * 0.11, 0.563), a, 0.001, m, 0.0001, "Y")
-cyl((0.696, 0.413, 0.588), 0.008, 0.001, ink, 0, "Y")
-label("IN FOCUS", (0.735, 0.421, 0.46), 0.061, ink)
-label("Observations on light", (0.735, 0.421, 0.412), 0.034, ink, "Serif-Italic")
-label("AND   THE   PASSAGE   OF   TIME", (0.735, 0.421, 0.377), 0.017, ink)
-label("N° 04", (0.735, 0.421, 0.308), 0.094, ink, "Serif-Regular")
-
-
-# Compact mechanical keyboard. Each row has actual gaps, stepped keycaps and legends.
-def keyboard(x, y, z, body, cap):
-    block((x, y, z + 0.006), (0.372, 0.142, 0.012), body, 0.004)
-    block((x, y, z + 0.011), (0.366, 0.135, 0.005), rubber, 0.002)
-    rows = [
-        "esc 1 2 3 4 5 6 7 8 9 0 - = back del",
-        "tab Q W E R T Y U I O P [ ] / ins",
-        "caps A S D F G H J K L ; ' enter pg",
-        "shift Z X C V B N M , . ? shift ^ end",
-        "ctrl alt cmd _ cmd alt fn < v >",
-    ]
-    units = {
-        "back": 2,
-        "tab": 1.5,
-        "/": 1.5,
-        "caps": 1.85,
-        "enter": 2.15,
-        "shift": 1.5,
-        "_": 6.25,
-        "ctrl": 1.5,
-        "alt": 1.25,
-        "cmd": 1.5,
-        "fn": 1.25,
-    }
-    for j, line in enumerate(rows):
-        keys = line.split()
-        unit = 0.357 / sum(units.get(k, 1) for k in keys)
-        left = x - 0.1785
-        for k in keys:
-            w = units.get(k, 1) * unit
-            u = left + w / 2
-            left += w
-            p = y + 0.051 - j * 0.0255
-            h = z + 0.022 - j * 0.0009
-            block((u, p, h - 0.005), (w - 0.0018, 0.023, 0.011), cap, 0.002)
-            if k != "_" and body == al:
-                label(
-                    k,
-                    (u, p, h + 0.00055),
-                    0.007 if len(k) > 1 else 0.009,
-                    paper,
-                    top=True,
-                )
-
-
-keyboard(-0.014, -0.173, 0.0053, al, absblack)
-# Sculpted mouse with a recessed scroll wheel.
-x, y = 0.289, -0.197
-for z, m, scale in [(0.0052, rubber, 0.985), (0.010, al, 1)]:
-    o = lathe(
-        (x, y, z),
-        [
-            (0.031, 0),
-            (0.035, 0.003),
-            (0.036, 0.009),
-            (0.035, 0.014),
-            (0.032, 0.02),
-            (0.027, 0.026),
-            (0.018, 0.031),
-            (0.001, 0.034),
-        ],
-        m,
-    )
-    o.scale = (scale, 1.78 * scale, 1 if m == al else 0.32)
-    o.rotation_euler[2] = -0.11
-ellipsoid((x + 0.002, y + 0.023, 0.04), (0.005, 0.015, 0.003), rubber)
-cyl((x + 0.002, y + 0.023, 0.038), 0.008, 0.005, absblack, 0.001, "X")
-# Tablet, stylus and a glass surface reflecting the task lamp.
-x, y = -0.351, -0.151
-block((x, y, 0.0105), (0.212, 0.292, 0.01), black, 0.004, ang=-0.082)
-block(
-    (x, y, 0.016),
-    (0.21, 0.29, 0.003),
-    mat("Display glass", "10121a", 0.095, 0.49),
-    0.0014,
-    ang=-0.082,
-)
-rod((-0.256, -0.251, 0.022), (-0.241, -0.073, 0.022), 0.0043, ceramic)
-block((x - 0.009, y - 0.117, 0.0177), (0.056, 0.0017, 0.0003), al, 0.0001, -0.082)
-# Silver stacked Hi-Fi separates, platter, drive, dials, small pilot LEDs.
-x, y = -0.567, 0.238
-for z, h in [(0.011, 0.079), (0.097, 0.089)]:
-    for dx in [-0.119, 0.119]:
-        cyl((x + dx, 0.147, z - 0.0055), 0.012, 0.012, rubber)
-    block((x, y, z + h * 0.5), (0.296, 0.237, h), al, 0.006)
-    block((x, 0.118, z + h * 0.5), (0.294, 0.007, h - 0.003), silver, 0.003)
-for j in range(2):
-    for k in range(10):
-        block(
-            (x - 0.108 + j * 0.154 + k * 0.006, y, 0.186),
-            (0.002, 0.165, 0.001),
-            black,
-            0.0004,
-        )
-block((x - 0.041, 0.112, 0.145), (0.185, 0.007, 0.062), black, 0.003)
-block((x - 0.043, 0.108, 0.146), (0.142, 0.002, 0.006), rubber, 0)
-label("D I G I T A L      /      A U D I O", (x - 0.055, 0.106, 0.161), 0.007, ceramic)
-for dx, z, a in [
-    (0.093, 0.145, 0.027),
-    (0.093, 0.052, 0.034),
-    (-0.118, 0.05, 0.012),
-    (-0.072, 0.051, 0.016),
-    (-0.027, 0.051, 0.016),
-    (0.018, 0.051, 0.016),
-]:
-    for radius, dy, h, m in [
-        (a, 0.113, 0.004, black),
-        (a * 0.93, 0.103, 0.018, al),
-        (a * 0.89, 0.093, 0.002, silver),
-    ]:
-        cyl((x + dx, dy, z), radius, h, m, 0.00065, "Y")
-    block((x + dx, 0.091, z + 0.62 * a), (0.001, 0.001, 0.41 * a), black, 0)
-cyl((x + 0.131, 0.113, 0.143), 0.002, 0.004, led, 0.0003, "Y")
-label("STEREO   AMPLIFIER      A  /  02", (x - 0.054, 0.113, 0.079), 0.007, black)
-# Clear acrylic drawers and keyboard collection
-rack_offset = 0.046 if os.getenv("CAMERA") == "side" else 0
-x, y = 0.577 + rack_offset, 0.218
-for j in range(2):
-    z = 0.004 + j * 0.105
-    for u in [z, z + 0.102]:
-        block((x, y, u), (0.387, 0.225, 0.005), black, 0.001)
-    for dx in [0.191, -0.191]:
-        block((x + dx, y, z + 0.051), (0.004, 0.224, 0.101), gl)
-    block((x, 0.105, z + 0.051), (0.38, 0.003, 0.097), gl)
-    keyboard(x, 0.215, z + 0.008, black, absblack if j == 0 else ceramic)
-    cyl((x, 0.095, z + 0.077), 0.012, 0.019, chrome, 0.001, "Y")
-    cyl((x, 0.085, z + 0.077), 0.009, 0.003, al, 0.001, "Y")
-    for dx in (-0.135, 0.135):
-        block((x + dx, 0.099, z + 0.011), (0.044, 0.009, 0.018), black, 0.0015)
-        for v in (-0.014, 0.014):
-            cyl((x + dx + v, 0.094, z + 0.011), 0.002, 0.002, al, 0.0004, "Y")
-# Gamepad, two tapered palm rests, analog controls and D-pad
-x, y, z = 0.518 + rack_offset, 0.183, 0.272
-block((x, y, z), (0.15, 0.077, 0.066), ceramic, 0.029)
-for sign in (-1, 1):
-    o = ellipsoid((x + sign * 0.064, y, z - 0.005), (0.033, 0.044, 0.054), ceramic)
-    o.rotation_euler[1] = -sign * 0.33
-for dx, dz in [(-0.061, 0.013), (0.025, -0.009)]:
-    cyl((x + dx, y - 0.039, z + dz), 0.015, 0.008, black, 0.001, "Y")
-    cyl((x + dx, y - 0.045, z + dz), 0.007, 0.013, rubber, 0.001, "Y")
-    cyl((x + dx, y - 0.053, z + dz), 0.012, 0.005, absblack, 0.002, "Y")
-for a in [0, pi / 2, pi, pi * 1.5]:
-    ellipsoid(
-        (x + 0.059 + 0.012 * cos(a), y - 0.042, z + 0.011 + 0.012 * sin(a)),
-        (0.005, 0.005, 0.005),
-        black,
-    )
-for w, h in [(0.026, 0.009), (0.009, 0.026)]:
-    block((x - 0.025, y - 0.04, z - 0.009), (w, 0.009, h), black, 0.001)
-cyl((x, y - 0.039, z + 0.017), 0.006, 0.004, al, 0.0005, "Y")
-# Double-wall glass tumbler with liquid, coaster and a pencil cup.
-x, y = 0.576, -0.09
-cyl((x, y, 0.003), 0.062, 0.006, black, 0.002)
-lathe(
-    (x, y, 0.006),
-    [
-        (0.036, 0),
-        (0.041, 0.003),
-        (0.044, 0.147),
-        (0.043, 0.149),
-        (0.041, 0.149),
-        (0.04, 0.148),
-        (0.037, 0.016),
-        (0.032, 0.013),
-    ],
-    mat("Clear", "f4f7ff", 0.024, glass=1.48),
-)
-cyl((x, y, 0.055), 0.038, 0.073, mat("Water", "e4f2fb", 0.02, glass=1.333), 0.002)
-x, y = -0.563, -0.025
-lathe(
-    (x, y, 0),
-    [
-        (0.039, 0),
-        (0.044, 0.004),
-        (0.041, 0.102),
-        (0.04, 0.103),
-        (0.038, 0.103),
-        (0.037, 0.003),
-    ],
-    al,
-)
-for j in range(6):
-    dx, dy = [random.uniform(-0.032, 0.032) for i in range(2)]
-    rod(
-        (x - dx * 0.5, y - dy * 0.5, 0.004),
-        (x + dx * 1.51, y + dy * 1.5, random.uniform(0.145, 0.199)),
-        0.0046,
-        [black, chrome, ceramic][j % 3],
-    )
-# Bound notebook in the near left corner.
-for z, h, m in [(0.002, 0.004, black), (0.014, 0.02, paper), (0.026, 0.004, black)]:
-    block((-0.609, -0.255, z), (0.173, 0.213, h), m, 0.002, 0.125)
-label("NOTES", (-0.587, -0.216, 0.0282), 0.028, paper, top=True).rotation_euler[2] = (
-    0.125
-)
-
-
-# Vertical softbox for narrow highlights on the glass and polished edges.
-light("Rim", (1.19, -0.33, 0.59), (0.48, 0.1, 0.15), 4, "e9efff", 0.075, 1.1)
-for dx in [-0.225, 0.225]:
-    cyl((dx, 0.134, 0.046), 0.001, 0.002, al, 0.0002, "Y")
-for j in range(2):
-    z = 0.004 + j * 0.105
-    for dx in [-0.188, 0.188]:
-        block(
-            (0.577 + rack_offset + dx, 0.103, z + 0.05),
-            (0.002, 0.003, 0.096),
-            chrome,
-            0.0005,
-        )
-    block((0.577 + rack_offset, 0.103, z + 0.095), (0.38, 0.002, 0.001), chrome, 0.0003)
-for j in range(4):
-    cyl((-0.593 + j * 0.011, 0.106, 0.131), 0.0017, 0.003, al, 0.0003, "Y")
-
-
-# Window key, fill, sunlight position, emitter diameter and energy
 presets = {
     "alpine_morning": ("fff4dc", 29, 14, (-1.51, 1.75, 1.07), 0.24, 90, "ffd197"),
     "kyoto_rain": ("def4d8", 17, 10, (-1, 1.4, 1.3), 1.25, 6, "e6ffde"),
-    "coastal_sunset": ("ffbd88", 19, 8, (-1.14, 1.7, 0.76), 0.15, 123, "ffac61"),
+    "coastal_sunset": ("ffbd88", 19, 8, (1.14, 1.7, 0.76), 0.15, 123, "ffac61"),
     "nordic_snow": ("a6caff", 18, 5, (-1.31, 1.6, 1.34), 1.5, 3, "b1ceff"),
     "sakura_lake": ("ffe5e7", 26, 15, (-1.32, 1.6, 1.16), 0.69, 25, "ffe0d7"),
 }
-side = os.getenv("CAMERA") == "side"
-if side:
-    cam.location = (0.88, -1.44, 0.59)
-    cam.rotation_euler[2] = rad(29.5)
-    cam.data.lens = 37
-    cam.data.shift_y = -0.177
-    # Finish the left wall return visible from beside the desk.
-    block((-1.98, 0.51, 0.055), (1.21, 0.12, 0.042), black, 0.002)
-    block((-1.98, 0.45, 0.076), (1.21, 0.04, 0.007), al)
-    block((-1.55, 0.53, -0.53), (2.0, 0.08, 1.13), wall)
-    block((-1.755, 0.51, 0.51), (0.036, 0.09, 2), black, 0.003)
-    # A compact tower under the window. Red rings sit behind smoked glazing.
-    x, y = -0.832, 0.224
-    block((x, y, 0.161), (0.189, 0.313, 0.3), black, 0.005)
-    block((x, 0.064, 0.161), (0.187, 0.01, 0.297), absblack, 0.002)
-    for z in [0.098, 0.229]:
-        cyl((x, 0.056, z), 0.064, 0.005, rubber, 0.001, "Y")
-        cyl(
-            (x, 0.051, z),
-            0.055,
-            0.004,
-            mat("Rotor light", "f02539", 0.24, 0.5, emission=0.8),
-            0.001,
-            "Y",
-        )
-        cyl((x, 0.046, z), 0.05, 0.008, absblack, 0.001, "Y")
-        for j in range(10):
-            a = j * pi * 0.2
-            o = ellipsoid(
-                (x + 0.034 * cos(a), 0.04, z + 0.034 * sin(a)),
-                (0.02, 0.004, 0.009),
-                black,
-            )
-            o.rotation_euler[1] = -0.41 - a
-        cyl((x, 0.034, z), 0.018, 0.007, black, 0.001, "Y")
-    block((x, 0.028, 0.162), (0.191, 0.004, 0.301), gl)
-    for dx in (-0.086, 0.086):
-        block((x + dx, 0.04, 0.161), (0.011, 0.049, 0.3), black)
-    for j in range(16):
-        block(
-            (x + 0.095, y - 0.058 + j * 0.009, 0.161), (0.001, 0.004, 0.212), rubber, 0
-        )
-    block((x, y, 0.007), (0.17, 0.275, 0.014), rubber, 0.004)
-    # Foreground chair back, separated from the desk edge.
-    upholstered = mat("Chair", "222327", 0.77, 0, 0.31, 480)
-    o = block((-0.21, -0.665, -0.122), (0.53, 0.139, 0.65), upholstered, 0.065, -0.42)
-    o.rotation_euler[0] = 0.13
-    o = block((-0.237, -0.699, 0.18), (0.32, 0.16, 0.116), rubber, 0.05, -0.42)
-b.context.view_layer.update()
-for name in os.getenv("VIEWS", "alpine_morning").split(","):
+
+# Right-handed world in metres. A shifted lens keeps the window jambs vertical.
+cam = obj("Seated", b.data.cameras.new("Seated"), (0, -0.985, 0.33))
+s.camera = cam
+cam.rotation_euler[0] = pi / 2
+cam.data.lens = 36
+cam.data.shift_y = -0.21875
+reflection = texplane((0, 0.61, 0.22), 0.80, 0.45)
+window = light(
+    "Overcast", (-0.4, 0.45, 0.53), (0, -0.13, 0.05), 10, "fff0de", 1.25, 0.8
+)
+soft = light("Bounce", (0.29, -1, 0.96), (0, 0.05, 0.13), 10, "fffaf4", 1.3, 1.2)
+sun = light("Direct", (-1.5, 1.7, 1), (0, 0, 0), 85, "ffdcba", 0.2, 0.2)
+light("Edge", (-0.76, -0.47, 0.4), (0, 0, 0.14), 2.7, "ffead4", 0.16, 0.75)
+light("Ceiling", (0, 0.0, 1.05), (0, -0.05, 0), 3.6, "ffefeb", 0.95, 0.3)
+
+
+def daylight(name):
     color, key, fill, pos, size, energy, tint = presets[name]
-    reflection.image = b.data.images.load(str(root / "wallpapers" / (name + ".jpg")))
-    window.data.energy = key
+    reflection.image = b.data.images.load(
+        str(root / "wallpapers" / (name + ".jpg")), check_existing=True
+    )
+    window.location.x = pos[0] * 0.28
+    window.data.energy = key * 0.54
     window.data.color = rgb(color)[:3]
-    soft.data.energy = fill
+    soft.data.energy = fill * 0.69
+    soft.data.color = rgb(color)[:3]
     sun.location = pos
     sun.rotation_euler = (
-        (Vector((0.1, -0.45, 0)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        (Vector((0, -0.18, 0)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
     )
     sun.data.size = sun.data.size_y = size
-    sun.data.energy = energy
+    sun.data.energy = energy * 0.71
     sun.data.color = rgb(tint)[:3]
-    for state in os.getenv("LIGHTS", "on").split(","):
-        is_on = state == "on"
-        practical.data.energy = 10 if is_on else 0
-        opal.node_tree.nodes["Principled BSDF"].inputs[
-            "Emission Strength"
-        ].default_value = (6 if is_on else 0)
-        r.filepath = str(
-            out / (("side-" if side else "") + name + "-" + state + ".webp")
+
+
+def slab(loc, w, d, h, radius, m, fillet=0.00035, vertical=False):
+    # Corner radius is independent of the much smaller polished edge bevel.
+    loop = []
+    for k, (a, c) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for j in range(11):
+            angle = (k + j / 10) * pi / 2
+            loop.append(
+                (
+                    (w / 2 - radius) * a + radius * cos(angle),
+                    (d / 2 - radius) * c + radius * sin(angle),
+                )
+            )
+    n = len(loop)
+    verts = [(x, y, z) for z in (-h / 2, h / 2) for x, y in loop]
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [
+        (i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)
+    ]
+    o = finish(mesh(m.name, verts, faces, loc, m), fillet)
+    if vertical:
+        o.rotation_euler.x = pi / 2
+    return o
+
+
+def table():
+    m = mat("Walnut", "663a26", 0.31)
+    nt = m.node_tree
+    bs = nt.nodes["Principled BSDF"].inputs
+    bs["Specular IOR Level"].default_value = 0.31
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = b.data.images.load(str(root / "desks" / "desk_walnut.jpg"))
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    nt.links.new(coords.outputs["Generated"], tex.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMixRGB")
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1
+    mul.inputs[2].default_value = (0.54, 0.313, 0.204, 1)
+    nt.links.new(tex.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], bs["Base Color"])
+    n = nt.nodes.new("ShaderNodeBump")
+    n.inputs["Distance"].default_value = 0.00028
+    n.inputs["Strength"].default_value = 0.32
+    nt.links.new(tex.outputs[0], n.inputs["Height"])
+    nt.links.new(n.outputs["Normal"], bs["Normal"])
+    return block((0, -0.04, -0.021), (1.58, 0.844, 0.042), m, 0.003)
+
+
+def glazing():
+    bronze = mat("Blackened bronze", "49413a", 0.31, 0.77)
+    for x in [-0.543, 0.543]:
+        block((x, 0.469, 0.45), (0.021, 0.071, 1.4), bronze, 0.0015)
+        block((x, 0.43, 0.45), (0.017, 0.008, 1.4), black, 0.001)
+        block((x, 0.509, 0.45), (0.031, 0.011, 1.4), rubber)
+    block((0, 0.473, 0.014), (2, 0.118, 0.038), black, 0.002)
+    block((0, 0.428, 0.035), (2, 0.043, 0.008), bronze)
+    block((0, 0.4, 0.010), (2, 0.028, 0.021), bronze, 0.0015)
+
+
+alloy = mat("Starlight", "e5e1da", 0.335, 0.81, 0.025, 2000)
+glass = mat("Black glass", "090b0d", 0.157, 0.1)
+ink = mat("Graphite ink", "55534f", 0.56)
+
+
+def keys(y, z, w, d):
+    rows = [
+        "esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 power",
+        "` 1 2 3 4 5 6 7 8 9 0 - = delete",
+        "tab Q W E R T Y U I O P [ ] /",
+        "caps A S D F G H J K L ; ' return",
+        "shift Z X C V B N M , . ? shift",
+        "fn control option command _ command option < ^ >",
+    ]
+    units = {
+        "esc": 1.5,
+        "power": 1.5,
+        "delete": 2,
+        "tab": 1.5,
+        "/": 1.5,
+        "caps": 1.76,
+        "return": 2.24,
+        "shift": 2.5,
+        "_": 5.5,
+        "command": 1.25,
+    }
+    slab((0, y, z), w + 0.001, d + 0.001, 0.001, 0.005, ink)
+    spacing = d / 6
+    for row, line in enumerate(rows):
+        unit = w / sum(units.get(k, 1) for k in line.split())
+        left = -w * 0.5
+        for key in line.split():
+            width = units.get(key, 1) * unit
+            x = left + width / 2
+            left += width
+            p = y + (2.5 - row) * spacing
+            slab(
+                (x, p, z + 0.0014),
+                width - 0.0022,
+                spacing - 0.0022,
+                0.0028,
+                0.0025,
+                ceramic,
+                0.00076,
+            )
+            if key == "power":
+                cyl((x, p, z + 0.00282), 0.006, 0.00022, alloy, 0.00008)
+            elif key != "_":
+                label(key, (x, p, z + 0.00289), 0.0051 if len(key) > 1 else 0.0078, ink)
+
+
+def laptop():
+    # Unibody, milled palm rest, hinge, speaker perforations and etched trackpad.
+    slab((0, -0.066, 0.00165), 0.369, 0.234, 0.0032, 0.016, rubber)
+    slab((0, -0.066, 0.0078), 0.394, 0.256, 0.012, 0.016, alloy, 0.0041)
+    slab((0, -0.066, 0.0135), 0.393, 0.255, 0.0012, 0.0155, silver, 0.00041)
+    slab((0, -0.066, 0.0140), 0.392, 0.254, 0.0006, 0.015, alloy, 0.00026)
+    slab((0, -0.1932, 0.013), 0.062, 0.004, 0.002, 0.0019, al)
+    slab((0, -0.138, 0.01432), 0.161, 0.096, 0.00042, 0.006, ink, 0.00015)
+    slab(
+        (0, -0.138, 0.01454),
+        0.1594,
+        0.0945,
+        0.00036,
+        0.0055,
+        mat("Etched glass", "c4c0bd", 0.41, 0.56),
+        0.00013,
+    )
+    for x in (-0.1825, 0.1825):
+        for j in range(7):
+            block(
+                (x + 0.00155 * (j - 3), -0.02, 0.01436),
+                (0.0009, 0.109, 0.00009),
+                ink,
+                0,
+            )
+    keys(-0.020, 0.0144, 0.340, 0.122)
+    cyl((0, 0.053, 0.016), 0.0055, 0.356, black, 0.0008, "X")
+    for x in (-0.151, 0.151):
+        cyl((x, 0.0525, 0.016), 0.0057, 0.05, alloy, 0.0006, "X")
+    # Lid leans six degrees away. The same transform is applied to the live display.
+    pivot = obj("Hinge", None, (0, 0.056, 0.016))
+    pivot.rotation_euler.x = -rad(6)
+    for o in [
+        slab((0, 0.000, 0.126), 0.394, 0.252, 0.006, 0.014, alloy, 0.0023, True),
+        slab((0, -0.0032, 0.126), 0.392, 0.25, 0.0013, 0.013, black, 0.00051, True),
+        slab((0, -0.004, 0.126), 0.39, 0.248, 0.00073, 0.012, glass, 0.00032, True),
+        cyl((0, -0.00442, 0.2465), 0.002, 0.00024, black, 0.00009, "Y"),
+        cyl(
+            (0, -0.00461, 0.2465),
+            0.00114,
+            0.0002,
+            mat("Lens", "203243", 0.07, 0.65),
+            0.00006,
+            "Y",
+        ),
+    ]:
+        o.parent = pivot
+
+
+def render(name):
+    r.filepath = str(out / (name + ".webp"))
+    b.ops.render.render(write_still=True)
+
+
+blend = os.getenv("STUDIO_BLEND")
+if not blend and not os.getenv("PROPS"):
+    glazing()
+    table()
+    laptop()
+    for name in os.getenv("VIEWS", "alpine_morning").split(","):
+        daylight(name)
+        render(name)
+
+
+brass = mat("Champagne", "c39d68", 0.25, 0.79)
+porcelain = mat("Bisque", "dad3c2", 0.34, 0.06, 0.08, 500)
+
+
+def lamp(x, y, lit):
+    cyl((x, y, 0.002), 0.045, 0.003, rubber)
+    lathe(
+        (x, y, 0),
+        [
+            (0.046, 0.003),
+            (0.047, 0.005),
+            (0.047, 0.008),
+            (0.045, 0.011),
+            (0.02, 0.014),
+            (0.012, 0.016),
+            (0.008, 0.024),
+            (0.006, 0.032),
+            (0.006, 0.145),
+        ],
+        brass,
+    )
+    cyl((x, y, 0.125), 0.017, 0.02, brass)
+    opal = mat(
+        "Opaline", "ffbe6b" if lit else "eee5d2", 0.37, emission=3.8 if lit else 0
+    )
+    shell = mat(
+        "Folded silk", "ffd99c" if lit else "f9f6ee", 0.49, emission=2.2 if lit else 0
+    )
+    lathe((x, y, 0), [(0.075, 0.114), (0.074, 0.119), (0.025, 0.124)], opal)
+    rib = [(0.076, 0.114), (0.078, 0.115)]
+    for j in range(48):
+        z = 0.116 + j * 0.00189
+        a = 0.078 * (1 - ((z - 0.117) / 0.094) ** 2) ** 0.5
+        rib.append((a, z))
+        rib.append((a + 0.00085, z + 0.0005))
+    rib.extend([(0.02, 0.207), (0.014, 0.209), (0.009, 0.209)])
+    lathe((x, y, 0), rib, shell, 112)
+    cyl((x, y, 0.209), 0.009, 0.002, brass)
+    if lit:
+        light("Lamp", (x, y, 0.107), (x, y, 0), 1.05, "ffab46", 0.109, 0.102)
+
+
+def phone(x, y):
+    slab((x, y, 0.006), 0.095, 0.075, 0.011, 0.012, alloy, 0.002)
+    slab((x, y + 0.01, 0.027), 0.066, 0.019, 0.048, 0.005, al, 0.002)
+    slab((x, y, 0.069), 0.159, 0.081, 0.009, 0.014, silver, 0.0014, True)
+    slab((x, y - 0.004, 0.069), 0.1575, 0.0795, 0.002, 0.013, black, 0.0007, True)
+    slab((x, y - 0.005, 0.069), 0.155, 0.077, 0.001, 0.012, glass, 0.0004, True)
+    for dx in (-0.045, -0.03):
+        block((x + dx, y, 0.1099), (0.012, 0.002, 0.0011), chrome)
+    slab(
+        (x - 0.069, y - 0.0056, 0.069),
+        0.005,
+        0.023,
+        0.0005,
+        0.0024,
+        black,
+        0.0001,
+        True,
+    )
+    cyl((x - 0.069, y - 0.006, 0.074), 0.0013, 0.00029, glass, 0.0001, "Y")
+
+
+def speaker(x, y):
+    knit = mat("Knit", "595856", 0.82, 0, 0.54, 558)
+    cyl((x, y, 0.004), 0.039, 0.008, rubber)
+    lathe(
+        (x, y, 0),
+        [
+            (0.034, 0.005),
+            (0.041, 0.006),
+            (0.045, 0.009),
+            (0.05, 0.015),
+            (0.053, 0.024),
+            (0.054, 0.042),
+            (0.054, 0.076),
+            (0.053, 0.089),
+            (0.05, 0.10),
+            (0.046, 0.105),
+            (0.04, 0.109),
+            (0.035, 0.110),
+        ],
+        knit,
+        96,
+    )
+    cyl((x, y, 0.110), 0.036, 0.0025, black, 0.001)
+    cyl((x, y, 0.1116), 0.033, 0.0008, glass, 0.00035)
+    for dx, txt in [(-0.021, "-"), (0.021, "+")]:
+        label(txt, (x + dx, y, 0.1121), 0.011, ceramic)
+
+
+def mouse(x, y):
+    for m, profile in [
+        (black, [(0.024, 0.001), (0.026, 0.002), (0.029, 0.004), (0.031, 0.012)]),
+        (al, [(0.031, 0.011), (0.032, 0.013), (0.032, 0.015)]),
+        (
+            ceramic,
+            [
+                (0.032, 0.015),
+                (0.032, 0.017),
+                (0.03, 0.02),
+                (0.026, 0.023),
+                (0.02, 0.025),
+                (0.012, 0.0265),
+                (0.003, 0.027),
+            ],
+        ),
+    ]:
+        o = lathe((x, y, 0), profile, m)
+        o.scale.y = 1.81
+        o.rotation_euler.z = 0.1 if x < 0 else -0.1
+
+
+def cup(x, y):
+    lathe(
+        (x, y, 0),
+        [
+            (0.027, 0.0005),
+            (0.03, 0.001),
+            (0.034, 0.006),
+            (0.037, 0.02),
+            (0.04, 0.088),
+            (0.039, 0.09),
+            (0.037, 0.09),
+            (0.036, 0.088),
+            (0.032, 0.012),
+        ],
+        porcelain,
+        80,
+    )
+    cyl((x, y, 0.078), 0.036, 0.002, mat("Tea", "55270d", 0.095))
+    direction = 1 if x > 0 else -1
+    points = [
+        (
+            x + direction * (0.032 + 0.028 * sin(pi * j / 24)),
+            y,
+            0.049 + 0.027 * cos(pi * j / 24),
         )
-        b.ops.render.render(write_still=True)
+        for j in range(25)
+    ]
+    for a, c in zip(points, points[1:]):
+        rod(a, c, 0.0045, porcelain)
+        ellipsoid(a, (0.0045, 0.0045, 0.0045), porcelain)
+
+
+def keyboard():
+    y = -0.265
+    slab((0, y, 0.0015), 0.301, 0.109, 0.003, 0.009, rubber)
+    slab((0, y, 0.006), 0.308, 0.117, 0.009, 0.010, alloy, 0.002)
+    keys(y, 0.0106, 0.298, 0.107)
+
+
+# Slots are cropped windows of the original camera. Crop bounds use top-left origin.
+def accessory(slot, kind):
+    left = slot.endswith("Left")
+    rear = slot.startswith("rear")
+    x = (0.36 if rear else 0.29) * (-1 if left else 1)
+    y = 0.145 if rear else -0.129
+    if kind == "keyboard":
+        keyboard()
+        return 0.24, 0.76, 0.76, 1
+    if kind.startswith("lamp"):
+        lamp(x, y, kind == "lamp")
+    else:
+        {"cup": cup, "speaker": speaker, "mouse": mouse, "phone": phone}[kind](x, y)
+    a, c = (0.04, 0.3) if rear else (0.005, 0.299)
+    top = (0.265 if kind.startswith("lamp") else 0.435) if rear else 0.515
+    if not left:
+        a, c = 1 - c, 1 - a
+    return a, top, c, 0.75 if rear else 0.925
+
+
+def group(name, objects, hidden=False):
+    collection = b.data.collections.new(name)
+    s.collection.children.link(collection)
+    for o in objects:
+        collection.objects.link(o)
+        s.collection.objects.unlink(o)
+    b.context.view_layer.layer_collection.children[name].exclude = hidden
+
+
+if blend:
+    daylight(os.getenv("VIEWS", "alpine_morning").split(",")[0])
+    s.objects["Exterior"].visible_camera = True
+    group("Camera and daylight", list(s.objects))
+    for name, make in [("Window", glazing), ("Walnut", table), ("Notebook", laptop)]:
+        make()
+        group(name, list(s.collection.objects))
+elif os.getenv("PROPS"):
+    desk = table()
+    desk.visible_camera = False
+    r.use_border = True
+    r.use_crop_to_border = True
+if blend or os.getenv("PROPS"):
+    for slot in os.getenv(
+        "SLOTS", "rearLeft,rearRight,frontLeft,frontRight,center"
+    ).split(","):
+        choices = (
+            "lamp,lampOff,phone,speaker"
+            if slot.startswith("rear")
+            else ("keyboard" if slot == "center" else "phone,speaker,mouse,cup")
+        )
+        for kind in choices.split(","):
+            if not blend and os.getenv("PROPS") not in ["all", kind]:
+                continue
+            baseline = set(s.objects)
+            a, top, c, bottom = accessory(slot, kind)
+            if blend:
+                group(f"{slot} - {kind}", list(s.collection.objects), hidden=True)
+                continue
+            r.border_min_x, r.border_max_x = a, c
+            r.border_min_y, r.border_max_y = 1 - bottom, 1 - top
+            for name in os.getenv("VIEWS", "alpine_morning").split(","):
+                daylight(name)
+                render(f"{slot}-{kind}-{name}")
+            for o in set(s.objects) - baseline:
+                b.data.objects.remove(o, do_unlink=True)
+
+if blend:
+    for screen in b.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                area.spaces.active.region_3d.view_perspective = "CAMERA"
+                area.spaces.active.overlay.show_overlays = False
+                area.spaces.active.shading.color_type = "MATERIAL"
+    b.ops.file.pack_all()
+    b.ops.wm.save_as_mainfile(filepath=str(Path(blend).resolve()), compress=True)

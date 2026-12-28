@@ -181,7 +181,7 @@ export function PenBoxProp({ studio = false, isLampOn = true, className }: PenBo
         type="button"
         onClick={handleToggle}
         aria-expanded={popoverOpen}
-        aria-label={enabled ? '笔盒：点击快速记录，或打开笔盒工作室' : t.desk.penBoxDisabledTooltip}
+        aria-label={enabled ? (studio ? '触控板 · 快速记录' : '笔盒：点击快速记录，或打开笔盒工作室') : t.desk.penBoxDisabledTooltip}
         className={cn(
           studio
             ? 'studio-target group size-full'

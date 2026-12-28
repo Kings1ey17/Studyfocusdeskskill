@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { placeItem, validPlacement } from '../types/studio';
 import { inferLighting } from '../features/desk/studioLight';
 import { StudioScene } from '../features/desk/StudioScene';
 import { DialClock } from '../features/focus/DialClock';
@@ -30,7 +31,7 @@ describe('studio composition', () => {
     expect(inferLighting(sample)).toBe(preset);
   });
 
-  it('keeps the latest photo, camera and light together on out-of-order decode', async () => {
+  it('keeps the latest photo, accessories and light together on out-of-order decode', async () => {
     const pending = new Map<string, () => void>();
     vi.stubGlobal(
       'Image',
@@ -41,26 +42,25 @@ describe('studio composition', () => {
         }
       }
     );
-    const cut = vi.fn();
-    const { container } = render(<StudioScene onViewReady={cut} />);
+    const { container } = render(<StudioScene placement={{ rearLeft: 'lamp' }} phoneOn />);
     const first = [...pending.values()];
     pending.clear();
     act(() => {
       store.getState().setWallpaper('nordic_snow');
-      store.getState().setStudioView('side');
       store.getState().toggleStudioLamp();
     });
     await act(async () => pending.get('/wallpapers/nordic_snow.jpg')?.());
-    expect(cut).not.toHaveBeenCalled();
-    await act(async () => pending.get('/studio/side-nordic_snow-off.webp')?.());
+    await act(async () => pending.get('/studio/nordic_snow.webp')?.());
+    expect(container.querySelector('.studio-room')).toBeNull();
+    await act(async () => pending.get('/studio/rearLeft-lampOff-nordic_snow.webp')?.());
     await act(async () => {
       first.forEach((resolve) => resolve());
     });
-    expect(cut).toHaveBeenCalledExactlyOnceWith(true);
-    expect(container.querySelector('.studio-room')).toHaveAttribute(
+    expect(container.querySelector('.prop-sprite')).toHaveAttribute(
       'src',
-      '/studio/side-nordic_snow-off.webp'
+      '/studio/rearLeft-lampOff-nordic_snow.webp'
     );
+    expect(container.querySelector('.studio-room')).toHaveAttribute('src', '/studio/nordic_snow.webp');
     expect(container.querySelector('.studio-photo')).toHaveAttribute(
       'src',
       '/wallpapers/nordic_snow.jpg'
@@ -79,7 +79,7 @@ describe('studio composition', () => {
     expect(state).toMatchObject({
       furniture: {
         layout: 'studio',
-        studioView: 'front',
+        placement: {},
         studioLampOn: true,
         clockFace: 'digits',
         deskSurface: 'walnut',
@@ -89,7 +89,15 @@ describe('studio composition', () => {
     });
   });
 
-  it('keeps user preferences and timer when changing camera, layout and clock face', () => {
+  it('retires the side camera but keeps the previous saved free layout and wallpaper', () => {
+    const migrated = store.persist.getOptions().migrate!(
+      { furniture: { layout: 'free', wallpaperId: 'nordic_snow', studioView: 'side' } }, 4
+    );
+    expect(migrated).toMatchObject({ furniture: { layout: 'free', wallpaperId: 'nordic_snow', placement: {} } });
+    expect(migrated).not.toHaveProperty('furniture.studioView');
+  });
+
+  it('keeps user preferences and timer when changing objects, layout and clock face', () => {
     const state = store.getState();
     state.startTimer();
     state.tickTimerSecond(7);
@@ -97,7 +105,7 @@ describe('studio composition', () => {
     state.setDeskLayout('free');
     state.setDeskSurface('walnut');
     state.setDeskLayout('studio');
-    state.setStudioView('side');
+    state.setPlacement({ rearRight: 'lamp', frontLeft: 'phone' });
     state.toggleStudioLamp();
     state.toggleClockFace();
     expect(store.getState().timer).toEqual(before);
@@ -105,11 +113,33 @@ describe('studio composition', () => {
     state.resetAllData();
     expect(state.importBackupJson(json).ok).toBe(true);
     expect(store.getState().furniture).toMatchObject({
-      studioView: 'side',
+      placement: { rearRight: 'lamp', frontLeft: 'phone' },
       studioLampOn: false,
       clockFace: 'dials',
       deskSurface: 'walnut',
     });
+  });
+
+  it('limits every slot to compatible items and moves the phone between rows', () => {
+    const current = validPlacement({
+      center: 'lamp',
+      rearLeft: 'phone',
+      rearRight: 'speaker',
+      frontRight: 'mouse',
+      notASlot: 'cup',
+    });
+    expect(current).toEqual({ rearLeft: 'phone', rearRight: 'speaker', frontRight: 'mouse' });
+    expect(placeItem(current, 'frontRight', 'phone')).toEqual({
+      frontRight: 'phone',
+      rearRight: 'speaker',
+    });
+    expect(placeItem(current, 'frontRight', 'lamp')).toBe(current);
+    expect(placeItem(current, 'frontLeft', 'speaker')).toBe(current);
+    expect(placeItem({ frontLeft: 'speaker' }, 'rearLeft', 'phone')).toEqual({ frontLeft: 'speaker' });
+    expect(placeItem(current, 'rearLeft')).toEqual({ rearRight: 'speaker', frontRight: 'mouse' });
+    expect(
+      Object.keys(validPlacement({ rearLeft: 'speaker', rearRight: 'speaker', frontLeft: 'speaker' }))
+    ).toHaveLength(2);
   });
 
   it('uses six dials per numeral including hours, minutes and seconds', () => {
@@ -121,6 +151,33 @@ describe('studio composition', () => {
 });
 
 describe('focus sessions', () => {
+  it('defaults to the clock and pauses only on switching back, even with a custom duration', () => {
+    const state = store.getState();
+    expect(state.studioFocus).toBe(false);
+    expect(state.furniture.placement).toEqual({});
+    state.setCountdownMinutes(37);
+    state.setCountdownMinutes(0);
+    state.startTimer();
+    state.toggleNotebook();
+    state.tickTimerSecond(40);
+    state.setCountdownMinutes(55);
+    expect(store.getState()).toMatchObject({
+      studioFocus: true,
+      notebookAwake: false,
+      timer: { remainingSeconds: 2180, isRunning: true },
+    });
+    state.setStudioFocus(false);
+    expect(store.getState()).toMatchObject({
+      studioFocus: false,
+      notebookAwake: true,
+      timer: { remainingSeconds: 2180, isRunning: false },
+    });
+    state.setStudioFocus(true);
+    expect(store.getState().timer.remainingSeconds).toBe(2180);
+    state.resetTimer();
+    expect(store.getState().timer.remainingSeconds).toBe(2220);
+  });
+
   it('catches up after sleep without completing an unstarted break', () => {
     const state = store.getState();
     state.startTimer();

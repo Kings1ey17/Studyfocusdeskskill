@@ -2,7 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Slider from '@radix-ui/react-slider';
-import { FolderOpen, Layers, LayoutGrid, Play, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  Clock3,
+  Timer,
+  FolderOpen,
+  Layers,
+  LayoutGrid,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { launchWorkspace } from './launchWorkspace';
 import { desktopBridge } from '../../platform/desktopBridge';
@@ -29,6 +40,10 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string }> = [
  * 1-click Study Workspaces, and a live bottom-right global glass opacity slider.
  */
 export function GlassBoardModal() {
+  const studio = useWorkspaceStore((s) => s.furniture.layout === 'studio');
+  const focus = useWorkspaceStore((s) => s.studioFocus);
+  const running = useWorkspaceStore((s) => s.timer.isRunning);
+  const setFocus = useWorkspaceStore((s) => s.setStudioFocus);
   const open = useWorkspaceStore((s) => s.glassBoardOpen);
   const setOpen = useWorkspaceStore((s) => s.setGlassBoardOpen);
   const connectors = useWorkspaceStore((s) => s.connectors);
@@ -254,6 +269,38 @@ export function GlassBoardModal() {
               </Dialog.Close>
             </div>
 
+            {studio && !q && (
+              <div className="mx-6 mb-4 flex shrink-0 items-center justify-between gap-2 border-b border-white/10 pb-4 text-sm text-white">
+                <span className="hidden sm:inline">笔记本屏幕</span>
+                {running && <span className="text-xs text-white/75">切回时钟会暂停计时</span>}
+                <div
+                  className="flex rounded-full bg-black/20 p-1 text-xs"
+                  role="group"
+                  aria-label="笔记本模式"
+                >
+                  {(
+                    [
+                      ['时钟', Clock3, false],
+                      ['专注计时', Timer, true],
+                    ] as const
+                  ).map(([name, Icon, value]) => (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={focus === value}
+                      onClick={() => setFocus(value)}
+                      className={cn(
+                        'flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 transition-colors',
+                        focus === value ? 'bg-white text-zinc-900' : 'hover:bg-white/15'
+                      )}
+                    >
+                      <Icon size={15} />
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {/* Category Count Pills */}
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-6 pb-4">
               {CATEGORY_TABS.map((tab) => {

@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -35,6 +36,83 @@ function ClockSurface({ studio, children }: { studio: boolean; children: React.R
     >
       {children}
     </LiquidGlassSurface>
+  );
+}
+
+function DurationPicker() {
+  const seconds = useWorkspaceStore((s) => s.timer.totalPhaseSeconds);
+  const paused = useWorkspaceStore((s) => s.timer.remainingSeconds < s.timer.totalPhaseSeconds);
+  const setMinutes = useWorkspaceStore((s) => s.setCountdownMinutes);
+  const [value, setValue] = useState('');
+  const [open, setOpen] = useState(false);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setMinutes(Number(value));
+    setOpen(false);
+  };
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setValue(String(seconds / 60));
+      }}
+    >
+      <Dialog.Trigger className="duration-trigger" aria-label="设置本轮时长">
+        <Timer />
+        {seconds / 60} 分钟
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-modal bg-black/20 backdrop-blur-[2px]" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-modal w-[min(330px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-white/30 bg-neutral-900/90 p-5 text-sm text-white shadow-xl backdrop-blur-2xl">
+          <Dialog.Title className="text-base font-semibold">本轮专注时长</Dialog.Title>
+          <Dialog.Description className="mt-1 text-xs text-white/70">
+            {paused ? '应用新时长会重新开始本轮计时。' : '仅用于本轮，不改变常用专注模式。'}
+          </Dialog.Description>
+          <form onSubmit={submit}>
+            <label className="my-5 flex items-center justify-center gap-2">
+              <input
+                aria-label="专注分钟数"
+                type="number"
+                min={1}
+                max={180}
+                step={1}
+                required
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                className="w-24 rounded-xl bg-white/10 p-2 text-center text-3xl"
+              />{' '}
+              分钟
+            </label>
+            <div className="flex gap-2">
+              {[15, 25, 45, 60].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  onClick={() => setValue(String(n))}
+                  aria-pressed={value === String(n)}
+                  className="flex-1 rounded-xl bg-white/10 py-2 hover:bg-white/20 aria-pressed:bg-white/30"
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <div className="mt-5 flex gap-3">
+              <Dialog.Close type="button" className="flex-1 rounded-full bg-white/10 py-2">
+                取消
+              </Dialog.Close>
+              <button
+                type="submit"
+                className="flex-1 rounded-full bg-white py-2 font-semibold text-neutral-900"
+              >
+                应用时长
+              </button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -522,6 +600,8 @@ export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
             />
           </div>
         </div>
+
+        {studio && !timer.isRunning && !isStopwatch && timer.phase === 'focus' && <DurationPicker />}
 
         {/* Row 4 (Fixed h-11): Primary CTA locked dead-center; Reset & Skip fade via opacity */}
         <div className="clock-actions mt-5 flex h-11 w-full items-center justify-center gap-4 [@media(max-height:800px)]:mt-4">

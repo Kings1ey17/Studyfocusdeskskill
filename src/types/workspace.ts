@@ -1,3 +1,4 @@
+import type { Placement } from './studio';
 export type NavRoute =
   | 'home'
   | 'focus'
@@ -106,7 +107,7 @@ export interface DeskDecorItem {
 export interface FurnitureConfig {
   layout: 'studio' | 'free';
   studioLampOn: boolean;
-  studioView: 'front' | 'side';
+  placement: Placement;
   clockFace: 'digits' | 'dials';
   wallpaperId: WallpaperId;
   customWallpaperDataUrl: string | null;
