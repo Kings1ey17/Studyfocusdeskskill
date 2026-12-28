@@ -1,38 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Armchair } from 'lucide-react';
 import {
-  Armchair,
-  Check,
-  Coffee,
-  Keyboard,
-  LampDesk,
-  Mouse,
-  Plus,
-  RectangleHorizontal,
-  Speaker,
-  Trash2,
-  X,
-} from 'lucide-react';
-import {
-  placementBlocker,
-  placeItem,
-  slotOrder,
-  slots,
+  byDepth,
+  center,
+  kindOf,
+  project,
+  type DeskItem,
+  type ItemId,
   type Placement,
-  type Slot,
 } from '../../types/studio';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { formatClockParts } from '../../lib/dateUtils';
 import { WaterCup } from './WaterCup';
-import type { WallpaperPreset } from '../../types/workspace';
-
-const items = {
-  phone: { name: '横屏手机', icon: RectangleHorizontal },
-  keyboard: { name: '键盘', icon: Keyboard },
-  speaker: { name: '音箱', icon: Speaker },
-  mouse: { name: '鼠标', icon: Mouse },
-  lamp: { name: '氛围灯', icon: LampDesk },
-  cup: { name: '陶瓷杯', icon: Coffee },
-};
+import {
+  centered,
+  itemBounds,
+  notebookPose,
+  sprite,
+  tabletopShift,
+  type Lighting,
+} from './studioProjection';
 
 export function LocalClock() {
   const [now, setNow] = useState(() => new Date());
@@ -63,50 +50,22 @@ export function LocalClock() {
   );
 }
 
-export function objectLayers(placement: Placement, lighting: WallpaperPreset['id'], lamp: boolean) {
-  return slotOrder.flatMap((slot) => {
-    const item = placement[slot];
-    if (!item) return [];
-    const kind = item === 'lamp' && !lamp ? 'lampOff' : item;
-    return [{ slot, item, kind, src: `/studio/${slot}-${kind}-${lighting}.webp` }];
-  });
-}
-
-// Each sprite was rendered at this exact location. Its transparent crop includes
-// surrounding space, so the hit target and contact shadow use the smaller footprint.
-export function ItemLayer({
-  layer,
-  phoneOn,
-}: {
-  layer: ReturnType<typeof objectLayers>[number];
-  phoneOn: boolean;
-}) {
+export function ArrangeButton({ edit }: { edit: () => void }) {
   return (
-    <div data-slot={layer.slot} data-item={layer.item} data-kind={layer.kind} className="prop-layer">
-      {layer.kind === 'lamp' && <span className="lamp-spill" />}
-      <div className="footprint">
-        <span className="cast" />
-        <span className="contact" />
-      </div>
-      <img className="prop-sprite" alt="" draggable={false} src={layer.src} />
-      {layer.item === 'phone' && phoneOn && (
-        <div className="phone-face">
-          <LocalClock />
-        </div>
-      )}
-    </div>
+    <button type="button" aria-label="布置桌面" onClick={edit}>
+      <Armchair />
+      <span>布置</span>
+    </button>
   );
 }
 
-export function ItemTargets({
-  placement,
-  phoneOn,
-  togglePhone,
-}: {
-  placement: Placement;
+type Accessory = Exclude<DeskItem, 'laptop'>;
+interface PhoneControls {
   phoneOn: boolean;
   togglePhone: () => void;
-}) {
+}
+
+function Action({ item, phoneOn, togglePhone }: { item: Accessory } & PhoneControls) {
   const extensions = useWorkspaceStore((s) => s.enabledExtensions);
   const lamp = useWorkspaceStore((s) => s.furniture.studioLampOn);
   const actions = {
@@ -130,134 +89,160 @@ export function ItemTargets({
       disabled: !extensions['command-palette'],
     },
   };
-  return slotOrder.map((slot) => {
-    const item = placement[slot];
-    if (!item) return null;
-    if (item === 'cup')
-      return (
-        <div key={slot} data-slot={slot} data-item={item} className="prop-anchor">
-          <WaterCup studio />
-        </div>
-      );
-    const action = actions[item];
-    if ('disabled' in action && action.disabled) return null;
-    return (
-      <div key={slot} className="prop-anchor" data-slot={slot} data-item={item}>
-        <button
-          type="button"
-          className="studio-target"
-          aria-label={action.label}
-          onClick={action.click}
-          data-mixer-trigger={item === 'speaker' || undefined}
-        >
-          <span aria-hidden="true" className="target-tip">
-            {action.label}
-          </span>
-        </button>
-      </div>
-    );
-  });
-}
 
-export function ArrangeButton({ edit }: { edit: () => void }) {
+  if (item === 'cup') return <WaterCup studio />;
+  const action = actions[item];
+  if ('disabled' in action && action.disabled) return null;
   return (
-    <button type="button" aria-label="布置桌面" onClick={edit}>
-      <Armchair />
-      <span>布置</span>
+    <button
+      type="button"
+      className="studio-target"
+      aria-label={action.label}
+      onClick={action.click}
+      data-mixer-trigger={item === 'speaker' || undefined}
+    >
+      <span aria-hidden="true" className="target-tip">
+        {action.label}
+      </span>
     </button>
   );
 }
 
-export function ArrangeDesk({
-  draft,
-  change,
-  close,
-}: {
-  draft: Placement;
-  change: (d: Placement) => void;
-  close: () => void;
-}) {
-  const [slot, pick] = useState<Slot>('rearLeft');
-  const setPlacement = useWorkspaceStore((s) => s.setPlacement);
-  const current = draft[slot];
-  useEffect(() => {
-    const cancel = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) close();
-    };
-    window.addEventListener('keydown', cancel);
-    return () => window.removeEventListener('keydown', cancel);
-  }, [close]);
+// Contact shadows share the table plane. Draw them before the solids so a
+// nearby shadow never darkens the face of a device behind it.
+const contactWidth = { lamp: 0.13, phone: 0.099, mouse: 0.063, speaker: 0.092, cup: 0.063 };
+
+interface DeskProps extends PhoneControls {
+  layout: Placement;
+  lighting: Lighting;
+  moving?: ItemId;
+  editing: boolean;
+  zoom: boolean;
+  monitor: ReactNode;
+  controls: ReactNode;
+}
+
+export function StudioItems({
+  layout,
+  lighting,
+  moving,
+  editing,
+  zoom,
+  monitor,
+  controls,
+  ...phone
+}: DeskProps) {
+  const lamp = useWorkspaceStore((s) => s.furniture.studioLampOn);
+  const pose = notebookPose(layout.laptop);
+  const order: ItemId[] = zoom ? ['laptop'] : byDepth(layout);
   return (
-    <>
-      <div className="arrange-grid" role="group" aria-label="摆放位置">
-        {slotOrder.map((key) => {
-          const item = draft[key];
-          const Icon = item ? items[item].icon : Plus;
+    <div className="studio-objects" inert={editing} data-light={lighting}>
+      {order.map((id) => {
+        const item = kindOf(id),
+          p = center(id, layout[id]!);
+        if (item === 'laptop' || item === 'keyboard') {
           return (
-            <button
-              type="button"
-              key={key}
-              data-slot={key}
-              aria-pressed={slot === key}
-              onClick={() => pick(key)}
-              aria-label={slots[key].name + (item ? ' · ' + items[item].name : ' · 空位')}
-            >
-              <Icon size={18} />
-              <span>{slots[key].name}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="arrange-bar" role="group" aria-label="布置桌面">
-        <div className="arrange-head">
-          <button type="button" onClick={close}>
-            <X />
-            取消
-          </button>
-          <strong>
-            {slots[slot].name} · {current ? items[current].name : '添加物品'}
-          </strong>
-          <button
-            type="button"
-            className="confirm"
-            onClick={() => {
-              setPlacement(draft);
-              close();
-            }}
-          >
-            <Check />
-            完成
-          </button>
-        </div>
-        <div className="arrange-options">
-          {slots[slot].choices.map((kind) => {
-            const { icon: Icon, name } = items[kind];
-            const reason = placementBlocker(draft, slot, kind);
-            const move = kind !== 'speaker' && Object.values(draft).includes(kind) && kind !== current;
-            return (
-              <button
-                type="button"
-                key={kind}
-                aria-pressed={kind === current}
-                disabled={!!reason}
-                title={reason}
-                onClick={() => {
-                  if (current !== kind) change(placeItem(draft, slot, kind));
-                }}
+            <div className="flat-rig" key={id}>
+              <div
+                className="flat-plane"
+                style={tabletopShift(p.x, p.y + (item === 'laptop' ? 0.065 : 0.265), 0)}
               >
-                <Icon />
-                {move ? '移来' : ''}
-                {name}
-                {reason && <small>{reason}</small>}
-              </button>
-            );
-          })}
-          <button type="button" disabled={!current} onClick={() => change(placeItem(draft, slot))}>
-            <Trash2 />
-            移除
-          </button>
-        </div>
-      </div>
-    </>
+                <div className={'shadow-' + item} />
+              </div>
+            </div>
+          );
+        }
+        const depth = 0.985 + p.y;
+        return (
+          <div
+            key={id}
+            className="prop-shadow"
+            data-item={item}
+            style={centered(project(p), contactWidth[item] / depth, 0.039 / depth ** 2)}
+          >
+            {item === 'lamp' && lamp && <span className="lamp-spill" />}
+            <span className="cast" />
+            <span className="contact" />
+          </div>
+        );
+      })}
+      {order.map((id) => {
+        const cell = layout[id]!,
+          item = kindOf(id),
+          p = center(id, cell);
+        const depth = 0.98 + p.y;
+        return (
+          <div key={id} className="prop-layer" data-item={id} data-moving={moving === id}>
+            {item === 'laptop' ? (
+              <>
+                <div className="flat-rig">
+                  <div className="flat-plane" style={pose.base}>
+                    <img
+                      className="notebook-base"
+                      src={`/studio/base-${lighting}.webp`}
+                      draggable={false}
+                      alt=""
+                    />
+                    {!zoom && controls}
+                  </div>
+                </div>
+                <div className="studio-planes" style={pose.lid}>
+                  <img
+                    className="notebook-lid"
+                    src={`/studio/lid-${lighting}.webp`}
+                    draggable={false}
+                    alt=""
+                  />
+                  {monitor}
+                </div>
+              </>
+            ) : (
+              <>
+                {item === 'keyboard' ? (
+                  <div className="flat-rig">
+                    <div className="flat-plane" style={tabletopShift(p.x, p.y + 0.265)}>
+                      <img
+                        className="prop-sprite external-keys"
+                        draggable={false}
+                        alt=""
+                        src={`/studio/center-keyboard-${lighting}.webp`}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <img
+                    className="prop-sprite"
+                    alt=""
+                    draggable={false}
+                    {...sprite(item, p, lighting, lamp)}
+                  />
+                )}
+                {item === 'lamp' && lamp && (
+                  <span
+                    className="lamp-bloom"
+                    style={centered(project(p, 0.156), 0.32 / depth, 0.49 / depth)}
+                  />
+                )}
+                {item === 'phone' && phone.phoneOn && (
+                  <div
+                    className="phone-face"
+                    style={centered(
+                      project({ ...p, y: p.y - 0.005 }, 0.069),
+                      0.141 / depth,
+                      0.1 / depth
+                    )}
+                  >
+                    <LocalClock />
+                  </div>
+                )}
+                <div className="prop-anchor" style={itemBounds(id, cell)}>
+                  <Action item={item} {...phone} />
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -1,7 +1,21 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { placeItem, validPlacement } from '../types/studio';
+import {
+  byDepth,
+  footprintAt,
+  initialPlacement,
+  ids,
+  onDesk,
+  snap,
+  center,
+  project,
+  sizeOf,
+  placementBlocker,
+  placeItem,
+  validPlacement,
+} from '../types/studio';
 import { inferLighting } from '../features/desk/studioLight';
+import { StudioItems } from '../features/desk/StudioItems';
 import { StudioScene } from '../features/desk/StudioScene';
 import { DialClock } from '../features/focus/DialClock';
 import { launchWorkspace } from '../features/glassboard/launchWorkspace';
@@ -42,15 +56,32 @@ describe('studio composition', () => {
         }
       }
     );
-    const { container } = render(<StudioScene placement={{ rearLeft: 'lamp' }} phoneOn />);
+    const { container } = render(
+      <StudioScene>
+        {(light) => (
+          <StudioItems
+            layout={{ ...initialPlacement(), lamp: { col: 5, row: 4 } }}
+            lighting={light}
+            editing={false}
+            zoom={false}
+            monitor={null}
+            controls={null}
+            phoneOn
+            togglePhone={() => {}}
+          />
+        )}
+      </StudioScene>
+    );
     const first = [...pending.values()];
     pending.clear();
     act(() => {
       store.getState().setWallpaper('nordic_snow');
       store.getState().toggleStudioLamp();
     });
-    await act(async () => pending.get('/wallpapers/nordic_snow.jpg')?.());
-    await act(async () => pending.get('/studio/nordic_snow.webp')?.());
+    await act(async () => {
+      for (const [src, resolve] of pending)
+        if (!src.endsWith('rearLeft-lampOff-nordic_snow.webp')) resolve();
+    });
     expect(container.querySelector('.studio-room')).toBeNull();
     await act(async () => pending.get('/studio/rearLeft-lampOff-nordic_snow.webp')?.());
     await act(async () => {
@@ -60,7 +91,10 @@ describe('studio composition', () => {
       'src',
       '/studio/rearLeft-lampOff-nordic_snow.webp'
     );
-    expect(container.querySelector('.studio-room')).toHaveAttribute('src', '/studio/nordic_snow.webp');
+    expect(container.querySelector('.studio-room')).toHaveAttribute(
+      'src',
+      '/studio/room-nordic_snow.webp'
+    );
     expect(container.querySelector('.studio-photo')).toHaveAttribute(
       'src',
       '/wallpapers/nordic_snow.jpg'
@@ -79,7 +113,7 @@ describe('studio composition', () => {
     expect(state).toMatchObject({
       furniture: {
         layout: 'studio',
-        placement: {},
+        placement: initialPlacement(),
         studioLampOn: true,
         clockFace: 'digits',
         deskSurface: 'walnut',
@@ -91,9 +125,12 @@ describe('studio composition', () => {
 
   it('retires the side camera but keeps the previous saved free layout and wallpaper', () => {
     const migrated = store.persist.getOptions().migrate!(
-      { furniture: { layout: 'free', wallpaperId: 'nordic_snow', studioView: 'side' } }, 4
+      { furniture: { layout: 'free', wallpaperId: 'nordic_snow', studioView: 'side' } },
+      4
     );
-    expect(migrated).toMatchObject({ furniture: { layout: 'free', wallpaperId: 'nordic_snow', placement: {} } });
+    expect(migrated).toMatchObject({
+      furniture: { layout: 'free', wallpaperId: 'nordic_snow', placement: initialPlacement() },
+    });
     expect(migrated).not.toHaveProperty('furniture.studioView');
   });
 
@@ -105,7 +142,11 @@ describe('studio composition', () => {
     state.setDeskLayout('free');
     state.setDeskSurface('walnut');
     state.setDeskLayout('studio');
-    state.setPlacement({ rearRight: 'lamp', frontLeft: 'phone' });
+    state.setPlacement({
+      ...initialPlacement(),
+      lamp: { col: 26, row: 1 },
+      phone: { col: 7, row: 13 },
+    });
     state.toggleStudioLamp();
     state.toggleClockFace();
     expect(store.getState().timer).toEqual(before);
@@ -113,33 +154,79 @@ describe('studio composition', () => {
     state.resetAllData();
     expect(state.importBackupJson(json).ok).toBe(true);
     expect(store.getState().furniture).toMatchObject({
-      placement: { rearRight: 'lamp', frontLeft: 'phone' },
+      placement: { ...initialPlacement(), lamp: { col: 26, row: 1 }, phone: { col: 7, row: 13 } },
       studioLampOn: false,
       clockFace: 'dials',
       deskSurface: 'walnut',
     });
   });
 
-  it('limits every slot to compatible items and moves the phone between rows', () => {
-    const current = validPlacement({
-      center: 'lamp',
-      rearLeft: 'phone',
-      rearRight: 'speaker',
-      frontRight: 'mouse',
-      notASlot: 'cup',
-    });
-    expect(current).toEqual({ rearLeft: 'phone', rearRight: 'speaker', frontRight: 'mouse' });
-    expect(placeItem(current, 'frontRight', 'phone')).toEqual({
+  it('migrates v5 positions once and preserves distinct speakers', () => {
+    const legacy = {
+      rearRight: 'lamp',
+      frontLeft: 'speaker',
+      rearLeft: 'speaker',
       frontRight: 'phone',
-      rearRight: 'speaker',
-    });
-    expect(placeItem(current, 'frontRight', 'lamp')).toBe(current);
-    expect(placeItem(current, 'frontLeft', 'speaker')).toBe(current);
-    expect(placeItem({ frontLeft: 'speaker' }, 'rearLeft', 'phone')).toEqual({ frontLeft: 'speaker' });
-    expect(placeItem(current, 'rearLeft')).toEqual({ rearRight: 'speaker', frontRight: 'mouse' });
+      center: 'keyboard',
+    };
+    const state = store.persist.getOptions().migrate!({ furniture: { placement: legacy } }, 5);
+    const layout = validPlacement(legacy);
+    expect(state).toMatchObject({ furniture: { placement: layout } });
+    expect(Object.keys(layout).sort()).toEqual([
+      'keyboard',
+      'lamp',
+      'laptop',
+      'phone',
+      'speaker',
+      'speaker2',
+    ]);
+    expect(validPlacement(layout)).toEqual(layout);
+    for (const id of byDepth(layout)) expect(placementBlocker(layout, id, layout[id]!)).toBeUndefined();
+  });
+
+  it('snaps every visible footprint back to its own top left across the perspective plane', () => {
+    for (const id of ids) {
+      const { w, h } = sizeOf(id);
+      let count = 0;
+      for (let col = 0; col < 40; col++)
+        for (let row = 0; row < 22; row++) {
+          if (!onDesk({ col, row }, w, h)) continue;
+          count++;
+          expect(snap(id, project(center(id, { col, row })))).toEqual({ col, row });
+        }
+      expect(count).toBeGreaterThan(100);
+    }
+  });
+  it('allows contact along a shared edge, blocks a single shared cell and keeps invalid drops atomic', () => {
+    const start = initialPlacement();
+    const added = placeItem(start, 'phone', { col: 7, row: 10 });
+    expect(added.phone).toEqual({ col: 7, row: 10 });
+    expect(placementBlocker(added, 'phone', { col: 8, row: 10 })).toBe('laptop');
+    expect(placeItem(added, 'phone', { col: 8, row: 10 })).toBe(added);
+    expect(placementBlocker(added, 'phone', { col: 7, row: 11 })).toBeUndefined();
+    expect(placementBlocker(added, 'cup', { col: 0, row: 19 })).toBe('edge');
     expect(
-      Object.keys(validPlacement({ rearLeft: 'speaker', rearRight: 'speaker', frontLeft: 'speaker' }))
-    ).toHaveLength(2);
+      validPlacement({
+        ...added,
+        keyboard: { col: 3, row: -1 },
+        cup: { col: 2.5, row: 1 },
+        mouse: added.phone,
+      })
+    ).toEqual(added);
+  });
+  it('changes the stacking order when a laptop crosses a speaker', () => {
+    const layout = placeItem(initialPlacement(), 'speaker', { col: 10, row: 5 });
+    expect(byDepth(layout)).toEqual(['speaker', 'laptop']);
+    expect(byDepth(placeItem(layout, 'laptop', { col: 15, row: 0 }))).toEqual(['laptop', 'speaker']);
+  });
+
+  it('selects an occluded accessory from its red cells and keeps the front controls separate', () => {
+    const cell = { col: 17, row: 4 };
+    const layout = placeItem(initialPlacement(), 'phone', cell);
+    expect(byDepth(layout)).toEqual(['phone', 'laptop']);
+    expect(footprintAt(layout, project(center('phone', cell)))).toBe('phone');
+    expect(footprintAt(layout, project(center('laptop', layout.laptop)))).toBe('laptop');
+    expect(footprintAt(layout, { x: 0.5, y: 0.2 })).toBeUndefined();
   });
 
   it('uses six dials per numeral including hours, minutes and seconds', () => {
@@ -154,7 +241,7 @@ describe('focus sessions', () => {
   it('defaults to the clock and pauses only on switching back, even with a custom duration', () => {
     const state = store.getState();
     expect(state.studioFocus).toBe(false);
-    expect(state.furniture.placement).toEqual({});
+    expect(state.furniture.placement).toEqual(initialPlacement());
     state.setCountdownMinutes(37);
     state.setCountdownMinutes(0);
     state.startTimer();

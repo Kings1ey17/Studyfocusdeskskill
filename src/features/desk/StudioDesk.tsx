@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import {
@@ -18,8 +18,11 @@ import {
 } from 'lucide-react';
 import { WALLPAPER_PRESETS } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import { ArrangeButton, ArrangeDesk, ItemTargets, LocalClock } from './StudioItems';
-import type { Placement } from '../../types/studio';
+import { ArrangeButton, StudioItems, LocalClock } from './StudioItems';
+import { center, project, type ItemId } from '../../types/studio';
+import { DeskGrid, DeskShelf } from './DeskGrid';
+import { useDeskEditor } from './useDeskEditor';
+import { notebookPose } from './studioProjection';
 import { FrostedFocusClock } from '../focus/FrostedFocusClock';
 import { WorkbenchSidebar } from '../sidebar/WorkbenchSidebar';
 import { StudioScene } from './StudioScene';
@@ -93,7 +96,9 @@ export function StudioDesk() {
   const focus = useWorkspaceStore((s) => s.studioFocus);
   const power = useWorkspaceStore((s) => s.toggleNotebook);
   const [phoneOn, setPhoneOn] = useState(true);
-  const [draft, setDraft] = useState<Placement | null>(null);
+  const editor = useDeskEditor(placement);
+  const draft = editor.active;
+  const focal = notebookPose(placement.laptop).focus;
   const wallpaper = useWorkspaceStore((s) => s.furniture.wallpaperId);
   const setWallpaper = useWorkspaceStore((s) => s.setWallpaper);
   const board = useWorkspaceStore((s) => s.setGlassBoardOpen);
@@ -131,11 +136,20 @@ export function StudioDesk() {
       data-zoom={zoom}
       data-editing={!!draft}
       data-pan={pan}
+      {...editor.events}
+      style={
+        {
+          '--focus-x': (0.5 - focal.x) * 100 + '%',
+          '--focus-y': (0.44 - focal.y) * 100 + '%',
+        } as CSSProperties
+      }
       onFocusCapture={(event) => {
-        const slot = (event.target as Element).closest('.prop-anchor')?.getAttribute('data-slot');
-        if (slot && event.target.matches(':focus-visible'))
-          setPan(slot.endsWith('Left') ? -1 : slot.endsWith('Right') ? 1 : 0);
-        if ((event.target as Element).closest('.studio-monitor')) setPan(0);
+        if (draft || !event.target.matches(':focus-visible')) return;
+        const id = event.target.closest<HTMLElement>('.prop-layer')?.dataset.item as ItemId | undefined;
+        if (id && placement[id]) {
+          const x = project(center(id, placement[id])).x;
+          setPan(id === 'laptop' ? 0 : x < 0.33 ? -1 : x > 0.67 ? 1 : 0);
+        }
       }}
     >
       {!draft && (
@@ -183,7 +197,7 @@ export function StudioDesk() {
                   edit={() => {
                     setPan(0);
                     setZoom(false);
-                    setDraft(placement);
+                    editor.open();
                   }}
                 />
               </>
@@ -224,7 +238,7 @@ export function StudioDesk() {
       )}
       {!draft && (
         <div className="desk-pan">
-          {pan > -1 && (pan !== 0 || placement.rearLeft || placement.frontLeft) && (
+          {pan > -1 && (pan !== 0 || focal.x > 0.56 || editor.order.length > 1) && (
             <button
               className="pan-left"
               aria-label={pan === 1 ? '返回笔记本' : '查看左侧桌搭'}
@@ -233,7 +247,7 @@ export function StudioDesk() {
               <ChevronLeft />
             </button>
           )}
-          {pan < 1 && (pan !== 0 || placement.rearRight || placement.frontRight) && (
+          {pan < 1 && (pan !== 0 || focal.x < 0.44 || editor.order.length > 1) && (
             <button
               className="pan-right"
               aria-label={pan === -1 ? '返回笔记本' : '查看右侧桌搭'}
@@ -244,48 +258,54 @@ export function StudioDesk() {
           )}
         </div>
       )}
-      <div className="studio-stage">
-        <StudioScene placement={draft ?? placement} phoneOn={phoneOn} />
-        <div className="studio-objects" inert={!!draft || zoom}>
-          <Target
-            className="obj-keyboard"
-            label={awake ? '键盘 · GlassBoard' : '键盘唤醒'}
-            onClick={() => (awake ? board(true) : power())}
-          />
-          <Target
-            className="obj-power"
-            label={awake ? '电源键 · 熄屏' : '电源键 · 唤醒'}
-            onClick={power}
-          />
-          {extensions['pen-box-studio'] && <PenBoxProp studio />}
-          <ItemTargets
-            placement={draft ?? placement}
-            phoneOn={phoneOn}
-            togglePhone={() => setPhoneOn((on) => !on)}
-          />
-        </div>
-        <div className="studio-planes" inert={!!draft}>
-          <div className="studio-monitor" data-awake={awake} data-focus={focus && !draft}>
-            {!awake ? (
-              <button type="button" className="screen-wake" onClick={power} aria-label="点亮屏幕" />
-            ) : focus && !draft ? (
-              <FrostedFocusClock studio />
-            ) : (
-              <LocalClock />
-            )}
-          </div>
-        </div>
+      <div className="studio-stage" ref={editor.stage}>
+        <StudioScene>
+          {(lighting) => (
+            <StudioItems
+              layout={editor.scene}
+              lighting={lighting}
+              moving={editor.preview?.id}
+              editing={draft}
+              zoom={zoom}
+              phoneOn={phoneOn}
+              togglePhone={() => setPhoneOn((on) => !on)}
+              controls={
+                <>
+                  <Target
+                    className="obj-keyboard"
+                    label={awake ? '键盘 · GlassBoard' : '键盘唤醒'}
+                    onClick={() => (awake ? board(true) : power())}
+                  />
+                  <Target
+                    className="obj-power"
+                    label={awake ? '电源键 · 熄屏' : '电源键 · 唤醒'}
+                    onClick={power}
+                  />
+                  {extensions['pen-box-studio'] && <PenBoxProp studio />}
+                </>
+              }
+              monitor={
+                <div className="studio-monitor" data-awake={awake} data-focus={focus && !draft}>
+                  {!awake ? (
+                    <button
+                      type="button"
+                      className="screen-wake"
+                      onClick={power}
+                      aria-label="点亮屏幕"
+                    />
+                  ) : focus && !draft ? (
+                    <FrostedFocusClock studio />
+                  ) : (
+                    <LocalClock />
+                  )}
+                </div>
+              }
+            />
+          )}
+        </StudioScene>
+        {draft && <DeskGrid editor={editor} />}
       </div>
-      {draft && (
-        <ArrangeDesk
-          draft={draft}
-          change={setDraft}
-          close={() => {
-            setDraft(null);
-            setPan(0);
-          }}
-        />
-      )}
+      {draft && <DeskShelf editor={editor} />}
     </section>
   );
 }

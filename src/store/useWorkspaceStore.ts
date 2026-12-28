@@ -1,4 +1,4 @@
-import { validPlacement, type Placement } from '../types/studio';
+import { initialPlacement, validPlacement, type Placement } from '../types/studio';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
@@ -137,7 +137,7 @@ function createDefaultFurniture(): FurnitureConfig {
   return {
     layout: 'studio',
     studioLampOn: true,
-    placement: {},
+    placement: initialPlacement(),
     clockFace: 'digits',
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
@@ -1414,7 +1414,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'studyfocusdeskskill-v2',
-      version: 5,
+      version: 6,
       migrate: (persisted: unknown, version: number) => {
         const p = (persisted ?? {}) as Partial<WorkspaceState> & {
           settings?: Partial<AppSettings>;

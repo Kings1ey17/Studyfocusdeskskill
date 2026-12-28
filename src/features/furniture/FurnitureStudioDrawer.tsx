@@ -226,11 +226,11 @@ export function FurnitureStudioDrawer() {
                   selected={studio}
                   onClick={() => setDeskLayout('studio')}
                   preview={
-                    <img
-                      src="/studio/alpine_morning.webp"
-                      alt=""
-                      className="h-8 w-12 rounded bg-sky-100 object-cover"
-                    />
+                    <span className="relative block h-8 w-12 overflow-hidden rounded bg-sky-100">
+                      <img src="/studio/room-alpine_morning.webp" alt="" className="absolute inset-0 size-full" />
+                      <img src="/studio/base-alpine_morning.webp" alt="" className="absolute left-[24%] top-[60%] w-[52%]" />
+                      <img src="/studio/lid-alpine_morning.webp" alt="" className="absolute left-[30%] top-[22.5%] w-[40%]" />
+                    </span>
                   }
                 />
                 <OptionTile
@@ -246,7 +246,7 @@ export function FurnitureStudioDrawer() {
                   }
                 />
               </div>
-              {studio && Object.values(furniture.placement).includes('lamp') && (
+              {studio && furniture.placement.lamp && (
                 <button
                   type="button"
                   onClick={toggleStudioLamp}

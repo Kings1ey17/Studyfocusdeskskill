@@ -449,10 +449,37 @@ blend = os.getenv("STUDIO_BLEND")
 if not blend and not os.getenv("PROPS"):
     glazing()
     table()
+    room = set(s.objects)
     laptop()
+    parts = set(s.objects) - room
+    lid = {o for o in parts if o.parent}
     for name in os.getenv("VIEWS", "alpine_morning").split(","):
         daylight(name)
-        render(name)
+        # Preserve material bounces between the two halves, but split their
+        # primary visibility so the app can move the computer on the table.
+        for o in parts:
+            o.hide_render = True
+        for o in room:
+            if o.type == "MESH" and o.name != "Exterior":
+                o.visible_camera = True
+        r.use_border = False
+        render("room-" + name)
+        for o in room:
+            if o.type == "MESH":
+                o.visible_camera = False
+        for o in parts:
+            o.hide_render = False
+        r.use_border = r.use_crop_to_border = True
+        for label_id, show, bounds in [
+            ("lid", lid, (0.30, 0.225, 0.70, 0.65)),
+            ("base", parts - lid, (0.24, 0.60, 0.76, 0.84)),
+        ]:
+            for o in parts:
+                o.visible_camera = o in show
+            a, top, c, bottom = bounds
+            r.border_min_x, r.border_max_x = a, c
+            r.border_min_y, r.border_max_y = 1 - bottom, 1 - top
+            render(f"{label_id}-{name}")
 
 
 brass = mat("Champagne", "c39d68", 0.25, 0.79)
@@ -607,7 +634,7 @@ def keyboard():
     keys(y, 0.0106, 0.298, 0.107)
 
 
-# Slots are cropped windows of the original camera. Crop bounds use top-left origin.
+# Angle samples share the original camera. Crop bounds use top-left origin.
 def accessory(slot, kind):
     left = slot.endswith("Left")
     rear = slot.startswith("rear")

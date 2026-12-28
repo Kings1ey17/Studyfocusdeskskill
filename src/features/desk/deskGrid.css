@@ -1,0 +1,358 @@
+.studio[data-editing='true'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.grid-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  touch-action: none;
+}
+.grid-surface svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.grid-surface button {
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 12px;
+}
+.grid-surface button:focus-visible {
+  outline: 2px solid #fffb;
+}
+.grid-surface[data-carry='true'] {
+  cursor: crosshair;
+}
+.grid-surface[data-dragging='true'],
+.grid-surface[data-dragging='true'] button {
+  cursor: grabbing;
+}
+.grid-surface path {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.tile-mesh {
+  fill: #fff1;
+  stroke: #fff9;
+  stroke-width: 0.8;
+  filter: drop-shadow(0 1px 1px #28130966);
+}
+[data-footprint] {
+  color: #ff5549;
+  --fill: 0.32;
+}
+[data-footprint][data-state='valid'] {
+  color: #39ef91;
+  --fill: 0.5;
+}
+[data-footprint][data-state='blocked'] {
+  color: #ff4036;
+  --fill: 0.61;
+}
+.tile-perimeter {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: currentColor;
+  fill-opacity: var(--fill);
+}
+.tile-lines {
+  stroke: currentColor;
+  stroke-opacity: 0.84;
+  stroke-width: 1;
+}
+[data-footprint][data-selected='true'] .tile-perimeter {
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 2px #fff);
+}
+.grid-label {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -105%);
+  padding: 6px 13px;
+  border-radius: 40px;
+  color: white;
+  background: #104633ed;
+  box-shadow: 0 2px 10px #19211744;
+  font-weight: 550;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.grid-label[data-invalid='true'] {
+  background: #8a2923f7;
+}
+.desk-shelf {
+  position: absolute;
+  top: clamp(12px, 3.5vh, 38px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 10;
+  width: min(650px, calc(100vw - 28px));
+  box-shadow:
+    0 10px 38px #161c2040,
+    inset 0 1px #fff2;
+  background: linear-gradient(125deg, #2a2e30de, #18191bda);
+  backdrop-filter: blur(28px) saturate(120%);
+  border: 1px solid #fff3;
+  border-radius: 24px;
+  padding: 13px 15px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.shelf-head,
+.shelf-footer,
+.shelf-history,
+.shelf-key,
+.shelf-key span,
+.desk-shelf button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shelf-head,
+.shelf-footer {
+  justify-content: space-between;
+}
+.desk-shelf button {
+  border-radius: 12px;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.desk-shelf button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.desk-shelf button:enabled:not(.shelf-apply):hover {
+  background: #ffffff26;
+}
+.desk-shelf button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.shelf-head > button {
+  padding: 0 13px;
+  border-radius: 40px;
+  background: #ffffff12;
+}
+.shelf-head .shelf-apply {
+  background: #faf9f6;
+  color: #202324;
+}
+.shelf-head svg {
+  width: 16px;
+  height: 16px;
+}
+.shelf-history button:last-child {
+  padding-inline: 10px;
+}
+.shelf-list {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.shelf-list button {
+  touch-action: none;
+  position: relative;
+  flex-direction: column;
+  gap: 4px;
+  background: #ffffff10;
+  cursor: grab;
+  padding: 12px 0 9px;
+}
+.shelf-list button:active {
+  cursor: grabbing;
+}
+.shelf-list button[aria-pressed='true'] {
+  background: #ffffff23;
+  box-shadow: inset 0 0 0 1.3px #fffd;
+}
+.shelf-list button > svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.55;
+  margin-bottom: 3px;
+}
+.shelf-list button small {
+  font-size: 11px;
+  color: #fffb;
+  font-variant-numeric: tabular-nums;
+}
+.shelf-list button i {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: #ffffff27;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-style: normal;
+}
+.shelf-list button i svg {
+  width: 10px;
+  height: 10px;
+}
+.shelf-footer {
+  padding: 0 5px;
+  font-size: 12px;
+  color: #fffd;
+}
+.shelf-key {
+  gap: 13px;
+}
+.shelf-key span:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 2px;
+}
+.shelf-key span:nth-child(2):before {
+  background: #ff7163;
+}
+.shelf-key span:nth-child(3):before {
+  background: #49e79b;
+}
+
+@media (max-width: 600px) {
+  .desk-shelf {
+    padding: 10px;
+    width: calc(100vw - 20px);
+    font-size: 12px;
+    top: 16px;
+  }
+  .shelf-list {
+    grid-template-columns: repeat(4, 1fr);
+    margin: 10px 0;
+  }
+  .shelf-list button {
+    padding: 8px 0;
+    gap: 2px;
+  }
+  .shelf-list button:last-child {
+    grid-column: span 2;
+  }
+  .shelf-footer {
+    font-size: 11px;
+    gap: 4px;
+    flex-direction: column-reverse;
+  }
+  .shelf-history span {
+    display: none;
+  }
+  .grid-label {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .tile-mesh {
+    stroke-width: 0.6;
+  }
+  .tile-lines {
+    stroke-width: 0.6;
+  }
+}
+@media (max-height: 650px) {
+  .desk-shelf {
+    top: 6px;
+    padding: 6px 10px;
+    border-radius: 16px;
+  }
+  .shelf-list {
+    margin: 5px 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .shelf-list button {
+    padding: 5px 0;
+    gap: 1px;
+    font-size: 11px;
+  }
+  .shelf-list button:last-child {
+    grid-column: span 1;
+  }
+  .shelf-list button i {
+    top: 2px;
+    right: 2px;
+    width: 12px;
+    height: 12px;
+  }
+  .shelf-list button > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .shelf-footer {
+    flex-direction: row;
+    font-size: 10px;
+  }
+  .shelf-key {
+    gap: 5px;
+  }
+}
+
+.shelf-nudge {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5) and (min-height: 620px) {
+  .shelf-nudge {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .shelf-nudge svg {
+    width: 17px;
+    height: 17px;
+  }
+  .shelf-nudge button {
+    background: #ffffff14;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .shelf-nudge button:last-child {
+    padding-inline: 12px;
+  }
+  .grid-label {
+    transform: translate(-50%, calc(-100% - 2.9rem));
+  }
+}
+@media (max-height: 440px) {
+  .desk-shelf {
+    padding: 4px 9px;
+    top: 4px;
+  }
+  .shelf-list {
+    margin: 2px 0 5px;
+  }
+  .shelf-list button {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 1px;
+  }
+  .shelf-list button > svg {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+  .shelf-list button small {
+    width: 100%;
+    font-size: 10px;
+  }
+  .shelf-list button i {
+    width: 10px;
+    height: 10px;
+  }
+}
