@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import { FileText, GitFork, PenTool, X } from 'lucide-react';
@@ -5,9 +6,14 @@ import { LiquidGlassSurface } from '../../components/glass/LiquidGlassSurface';
 import { useI18n } from '../../i18n/useI18n';
 import { cn } from '../../lib/cn';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import { DrawingBoardPanel } from './DrawingBoardPanel';
-import { MindMapPanel } from './MindMapPanel';
 import { NotesPanel } from './NotesPanel';
+
+const DrawingBoardPanel = lazy(() =>
+  import('./DrawingBoardPanel').then((mod) => ({ default: mod.DrawingBoardPanel }))
+);
+const MindMapPanel = lazy(() =>
+  import('./MindMapPanel').then((mod) => ({ default: mod.MindMapPanel }))
+);
 
 type PenBoxTab = 'mindmap' | 'drawing' | 'notes';
 
@@ -85,14 +91,18 @@ export function PenBoxStudioContent({
         value="mindmap"
         className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden"
       >
-        <MindMapPanel />
+        <Suspense fallback={<p role="status">正在打开思维导图…</p>}>
+          <MindMapPanel />
+        </Suspense>
       </Tabs.Content>
 
       <Tabs.Content
         value="drawing"
         className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden"
       >
-        <DrawingBoardPanel />
+        <Suspense fallback={<p role="status">正在打开绘图板…</p>}>
+          <DrawingBoardPanel />
+        </Suspense>
       </Tabs.Content>
 
       <Tabs.Content
@@ -108,11 +118,7 @@ export function PenBoxStudioContent({
     <Tabs.Root
       value={penBoxActiveTab}
       onValueChange={(value) => setPenBoxActiveTab(value as PenBoxTab)}
-      className={cn(
-        'flex h-full min-h-0 w-full flex-col overflow-hidden',
-        compact ? 'p-4' : 'p-4',
-        className
-      )}
+      className={cn('flex h-full min-h-0 w-full flex-col overflow-hidden', 'p-4', className)}
     >
       {compact ? (
         <div className="flex h-full min-h-0 flex-col overflow-hidden">{inner}</div>

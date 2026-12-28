@@ -18,22 +18,35 @@ import { cn } from '../../lib/cn';
 import { formatDurationMMSS, toDateKey } from '../../lib/dateUtils';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TimerPhase } from '../../types/workspace';
+import { DialClock } from './DialClock';
 import { FocusModeIcon } from './focusMeta';
 
 const PHASE_OPTIONS: TimerPhase[] = ['focus', 'shortBreak', 'longBreak'];
 
-/**
- * Minimalist single-surface smoked frosted glass focus clock.
- * All row heights and primary button width remain fixed across idle/running/paused/break
- * states so center position stays strictly within 0px (spec: <= 2px).
- */
-export function FrostedFocusClock() {
+// Both layouts share the same timer state, task picker and controls.
+function ClockSurface({ studio, children }: { studio: boolean; children: React.ReactNode }) {
+  if (studio) return <div className="panel-clock">{children}</div>;
+  return (
+    <LiquidGlassSurface
+      variant="frosted"
+      refractionLens
+      refractionEdge
+      className="relative flex w-full flex-col items-center rounded-[32px] px-7 pb-6 pt-5 [@media(max-height:800px)]:pb-5 [@media(max-height:800px)]:pt-4"
+    >
+      {children}
+    </LiquidGlassSurface>
+  );
+}
+
+export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
   const { t } = useI18n();
 
   const focusModes = useWorkspaceStore((s) => s.focusModes);
   const timer = useWorkspaceStore((s) => s.timer);
   const tasks = useWorkspaceStore((s) => s.tasks);
 
+  const dials = useWorkspaceStore((s) => s.furniture.clockFace === 'dials');
+  const toggleClockFace = useWorkspaceStore((s) => s.toggleClockFace);
   const toggleTimer = useWorkspaceStore((s) => s.toggleTimer);
   const resetTimer = useWorkspaceStore((s) => s.resetTimer);
   const skipTimerPhase = useWorkspaceStore((s) => s.skipTimerPhase);
@@ -53,8 +66,7 @@ export function FrostedFocusClock() {
   const modeMenuRef = useRef<HTMLDivElement>(null);
   const taskPickerRef = useRef<HTMLDivElement>(null);
 
-  const activeMode =
-    focusModes.find((m) => m.id === timer.activeFocusModeId) ?? focusModes[0];
+  const activeMode = focusModes.find((m) => m.id === timer.activeFocusModeId) ?? focusModes[0];
   const accentColor = activeMode?.color || 'var(--scene-accent)';
 
   const activeTask = useMemo(
@@ -62,10 +74,7 @@ export function FrostedFocusClock() {
     [tasks, timer.activeTaskId]
   );
 
-  const uncompletedTasks = useMemo(
-    () => tasks.filter((task) => !task.completed),
-    [tasks]
-  );
+  const uncompletedTasks = useMemo(() => tasks.filter((task) => !task.completed), [tasks]);
 
   useEffect(() => {
     if (!modeMenuOpen && !taskPickerOpen) return;
@@ -186,19 +195,18 @@ export function FrostedFocusClock() {
   return (
     <section
       aria-label="中央专注时钟"
-      className="z-clock flex w-full max-w-[404px] flex-col items-center px-3 select-none"
+      className={
+        studio
+          ? 'panel-content'
+          : 'z-clock flex w-full max-w-[404px] flex-col items-center px-3 select-none'
+      }
     >
-      {/* ONE cohesive Smoked Frosted Glass Centerpiece — zero stacked box clutter */}
-      <LiquidGlassSurface
-        variant="frosted"
-        refractionLens
-        refractionEdge
-        className="relative flex w-full flex-col items-center rounded-[32px] px-7 pb-6 pt-5 [@media(max-height:800px)]:pb-5 [@media(max-height:800px)]:pt-4"
-      >
+      <ClockSurface studio={studio}>
         {/* Row 1 (Fixed h-8): Inline Focus Mode Dropdown + Quiet Phase Tabs */}
         <div
+          inert={hideSecondary}
           className={cn(
-            'flex h-8 w-full items-center justify-between gap-2 transition-opacity duration-200 ease-out',
+            'clock-phases flex h-8 w-full items-center justify-between gap-2 transition-opacity duration-200 ease-out',
             hideSecondary && 'pointer-events-none opacity-0'
           )}
         >
@@ -315,7 +323,7 @@ export function FrostedFocusClock() {
         </div>
 
         {/* Row 2 (Fixed h-9): Prominent Active Task Row with 1-Click Complete + Popover Switcher */}
-        <div ref={taskPickerRef} className="relative mt-3 flex h-9 w-full items-center">
+        <div ref={taskPickerRef} className="clock-task relative mt-3 flex h-9 w-full items-center">
           <div className="flex h-full w-full items-center gap-1.5 rounded-xl bg-white/[0.06] px-2 transition-colors duration-150 hover:bg-white/[0.09]">
             <button
               type="button"
@@ -350,7 +358,7 @@ export function FrostedFocusClock() {
                   activeTask ? 'text-[var(--glass-text)]' : 'text-[var(--glass-text-muted)]'
                 )}
               >
-                {activeTask ? activeTask.title : t.focus.noTask}
+                {activeTask ? activeTask.title : studio ? '添加本轮任务' : t.focus.noTask}
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
                 {activeTask && (
@@ -388,9 +396,7 @@ export function FrostedFocusClock() {
               </form>
 
               <div className="mb-1 flex items-center justify-between px-1">
-                <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">
-                  待办任务
-                </span>
+                <span className="text-[11px] font-medium text-[var(--glass-text-muted)]">待办任务</span>
                 {activeTask && (
                   <button
                     type="button"
@@ -456,18 +462,36 @@ export function FrostedFocusClock() {
         </div>
 
         {/* Row 3: Statement Tabular-Nums Countdown + Status Line + Hairline Progress Bar */}
-        <div className="mt-5 flex w-full flex-col items-center [@media(max-height:800px)]:mt-4">
+        <div className="clock-display mt-5 flex w-full flex-col items-center [@media(max-height:800px)]:mt-4">
           <div
             role="timer"
             aria-live="off"
             aria-label={`${statusLine} ${formattedTime}`}
             className="font-numeric text-[70px] font-light leading-none tracking-[-0.035em] text-[var(--glass-text)] [@media(max-height:800px)]:text-[60px]"
-            style={{ textShadow: '0 6px 28px rgba(0,0,0,0.34)' }}
+            style={
+              studio
+                ? { fontSize: `min(23cqw, ${140 / formattedTime.length}cqw)` }
+                : { textShadow: '0 6px 28px rgba(0,0,0,0.34)' }
+            }
           >
-            {formattedTime}
+            {studio ? (
+              <button
+                type="button"
+                className="clock-face"
+                onClick={toggleClockFace}
+                aria-label={dials ? '切换数字时钟' : '切换指针时钟'}
+              >
+                {dials ? <DialClock time={formattedTime} /> : formattedTime}
+                <span className="clock-face-hint" aria-hidden="true">
+                  {dials ? '数字表盘' : '指针表盘'}
+                </span>
+              </button>
+            ) : (
+              formattedTime
+            )}
           </div>
 
-          <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[var(--glass-text-secondary)]">
+          <div className="clock-status mt-3 flex items-center gap-2 text-xs font-medium text-[var(--glass-text-secondary)]">
             <span
               className={cn('size-1.5 rounded-full', timer.isRunning && 'opacity-100')}
               style={{ backgroundColor: timer.isRunning ? accentColor : 'rgba(255,255,255,0.45)' }}
@@ -486,25 +510,26 @@ export function FrostedFocusClock() {
 
           {/* Minimal 2px hairline progress track */}
           <div
-            className="mt-4 h-[2px] w-full overflow-hidden rounded-full bg-white/12"
+            className="clock-progress mt-4 h-[2px] w-full overflow-hidden rounded-full bg-white/12"
             aria-hidden="true"
           >
             <div
               className="h-full origin-left rounded-full transition-transform duration-200 ease-out"
               style={{
                 backgroundColor: accentColor,
-                transform: `scaleX(${Math.max(0.015, progress)})`,
+                transform: `scaleX(${progress})`,
               }}
             />
           </div>
         </div>
 
         {/* Row 4 (Fixed h-11): Primary CTA locked dead-center; Reset & Skip fade via opacity */}
-        <div className="mt-5 flex h-11 w-full items-center justify-center gap-4 [@media(max-height:800px)]:mt-4">
+        <div className="clock-actions mt-5 flex h-11 w-full items-center justify-center gap-4 [@media(max-height:800px)]:mt-4">
           <button
             type="button"
             aria-label={t.focus.reset}
             title={t.focus.reset}
+            disabled={hideSecondary}
             onClick={resetTimer}
             className={cn(
               'lg-interactive inline-flex size-10 items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-[var(--glass-text-secondary)] hover:text-white',
@@ -516,6 +541,7 @@ export function FrostedFocusClock() {
 
           <button
             type="button"
+            data-primary
             onClick={toggleTimer}
             aria-label={primaryButtonLabel}
             className="inline-flex h-11 w-[152px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#f4f6f9] text-sm font-semibold text-[#11151b] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] transition-[transform,background-color,opacity] duration-150 ease-out hover:-translate-y-[2px] hover:bg-white active:scale-[0.98]"
@@ -536,7 +562,8 @@ export function FrostedFocusClock() {
           <button
             type="button"
             aria-label={t.focus.skip}
-            title={t.focus.skip}
+            title={isStopwatch ? '正计时没有下一阶段' : t.focus.skip}
+            disabled={hideSecondary || isStopwatch}
             onClick={skipTimerPhase}
             className={cn(
               'lg-interactive inline-flex size-10 items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-[var(--glass-text-secondary)] hover:text-white',
@@ -546,7 +573,7 @@ export function FrostedFocusClock() {
             <SkipForward className="size-4" aria-hidden="true" />
           </button>
         </div>
-      </LiquidGlassSurface>
+      </ClockSurface>
     </section>
   );
 }

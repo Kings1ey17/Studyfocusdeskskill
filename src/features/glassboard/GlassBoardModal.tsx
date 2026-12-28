@@ -1,18 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Slider from '@radix-ui/react-slider';
-import {
-  FolderOpen,
-  Layers,
-  LayoutGrid,
-  Play,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { FolderOpen, Layers, LayoutGrid, Play, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { launchWorkspace } from './launchWorkspace';
 import { desktopBridge } from '../../platform/desktopBridge';
 import { cn } from '../../lib/cn';
 import type { AppConnector, GlassBoardWorkspace } from '../../types/workspace';
@@ -47,7 +39,6 @@ export function GlassBoardModal() {
 
   const checkConnectorAccess = useWorkspaceStore((s) => s.checkConnectorAccess);
   const setPendingGuardConnector = useWorkspaceStore((s) => s.setPendingGuardConnector);
-  const setActiveFocusMode = useWorkspaceStore((s) => s.setActiveFocusMode);
   const addWorkspace = useWorkspaceStore((s) => s.addWorkspace);
   const deleteWorkspace = useWorkspaceStore((s) => s.deleteWorkspace);
   const updateSettings = useWorkspaceStore((s) => s.updateSettings);
@@ -63,6 +54,40 @@ export function GlassBoardModal() {
   const [wsToDelete, setWsToDelete] = useState<GlassBoardWorkspace | null>(null);
 
   const q = query.trim().toLowerCase();
+  const [cursor, setCursor] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const matches =
+    category === 'all'
+      ? workspaces.filter(
+          (w) => !q || [w.name, w.description].some((text) => text.toLowerCase().includes(q))
+        )
+      : [];
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setCategory('all');
+      setCursor(0);
+      setWsCreating(false);
+    }
+  }, [open]);
+
+  const navigate = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || wsCreating || !q) return;
+    const items = listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-launch]');
+    if (!items?.length) return;
+    if (event.key === 'Enter' && q) {
+      event.preventDefault();
+      items[cursor]?.click();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = (cursor + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      setCursor(next);
+      items[next].scrollIntoView({ block: 'nearest' });
+    }
+  };
+  const selected = (index: number) => Boolean(q) && index === cursor && !wsCreating;
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryFilter, number> = {
@@ -136,18 +161,10 @@ export function GlassBoardModal() {
     }
   };
 
-  const handleLaunchWorkspace = (ws: GlassBoardWorkspace) => {
-    if (ws.focusModeId) {
-      setActiveFocusMode(ws.focusModeId);
-    }
-    const targets = connectors.filter((c) => ws.connectorIds.includes(c.id));
-    targets.forEach((c) => {
-      if (c.kind === 'url') {
-        desktopBridge.openExternalUrl(c.target).catch(() => {});
-      }
-    });
-    pushToast(`已启动工作区「${ws.name}」`, 'success');
+  const handleLaunchWorkspace = async (ws: GlassBoardWorkspace) => {
     setOpen(false);
+    const { message, warning } = await launchWorkspace(ws);
+    pushToast(message, warning ? 'warning' : 'info');
   };
 
   const handleCreateWorkspace = (e: React.FormEvent) => {
@@ -175,14 +192,18 @@ export function GlassBoardModal() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-modal bg-black/42 backdrop-blur-[6px]" />
         <Dialog.Content
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            searchRef.current?.focus();
+          }}
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-modal flex h-[min(640px,86vh)] w-[min(960px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col outline-none"
+          className="fixed left-1/2 top-1/2 z-modal flex max-h-[86dvh] w-[min(900px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col outline-none"
         >
           <Dialog.Title className="sr-only">GlassBoard 大面板</Dialog.Title>
           <LiquidGlassSurface
-            variant="elevated"
+            variant="frosted"
             refractionLens
-            className="anim-glass-enter flex h-full w-full flex-col overflow-hidden rounded-[28px]"
+            className="anim-glass-enter flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-[28px]"
           >
             {/* Top Search Header (GlassBoard Launchpad style) */}
             <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-5">
@@ -190,9 +211,14 @@ export function GlassBoardModal() {
                 <Search className="size-4 shrink-0 text-[var(--glass-text-muted)]" aria-hidden="true" />
                 <input
                   type="text"
-                  autoFocus
+                  ref={searchRef}
+                  aria-label="搜索应用、文件夹或工作区"
+                  onKeyDown={navigate}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setCursor(0);
+                  }}
                   placeholder="搜索应用、学习文件夹或工作区…"
                   className="w-full bg-transparent text-sm text-[var(--glass-text)] placeholder:text-[var(--glass-text-muted)] focus:outline-none"
                 />
@@ -238,7 +264,11 @@ export function GlassBoardModal() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setCategory(tab.id)}
+                    onClick={() => {
+                      setCategory(tab.id);
+                      setCursor(0);
+                      searchRef.current?.focus();
+                    }}
                     aria-pressed={active}
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]',
@@ -258,7 +288,7 @@ export function GlassBoardModal() {
             </div>
 
             {/* Scrollable Body */}
-            <div className="glass-scroll min-h-0 flex-1 space-y-6 overflow-y-auto px-6 pb-5">
+            <div ref={listRef} className="glass-scroll min-h-0 space-y-6 overflow-y-auto px-6 pb-5">
               {/* Optional Inline Workspace Creator */}
               {wsCreating && (
                 <form
@@ -349,21 +379,23 @@ export function GlassBoardModal() {
               )}
 
               {/* Grouped App Launch Grid */}
-              {(filteredConnectors.length > 0 || filteredFolders.length > 0) ? (
+              {filteredConnectors.length > 0 || filteredFolders.length > 0 ? (
                 <section>
                   <div className="mb-3 flex items-center gap-2 text-[11px] font-medium tracking-wider text-[var(--glass-text-muted)]">
                     <span>常用入口</span>
                   </div>
                   <div className="grid grid-cols-3 gap-4 sm:grid-cols-5 md:grid-cols-6">
-                    {filteredConnectors.map((connector) => {
+                    {filteredConnectors.map((connector, i) => {
                       const blocked = !checkConnectorAccess(connector).allowed;
                       return (
                         <button
                           key={connector.id}
+                          data-launch
+                          data-selected={selected(i)}
                           type="button"
                           onClick={() => void handleLaunchConnector(connector)}
                           className={cn(
-                            'lg-interactive group flex flex-col items-center gap-2 rounded-2xl p-3 text-center',
+                            'lg-interactive data-[selected=true]:bg-white/15 group flex flex-col items-center gap-2 rounded-2xl p-3 text-center',
                             blocked && 'opacity-70'
                           )}
                         >
@@ -381,12 +413,14 @@ export function GlassBoardModal() {
                       );
                     })}
 
-                    {filteredFolders.map((folder) => (
+                    {filteredFolders.map((folder, i) => (
                       <button
                         key={folder.id}
+                        data-launch
+                        data-selected={selected(filteredConnectors.length + i)}
                         type="button"
                         onClick={() => void handleOpenFolder(folder.path, folder.name)}
-                        className="lg-interactive group flex flex-col items-center gap-2 rounded-2xl p-3 text-center"
+                        className="lg-interactive data-[selected=true]:bg-white/15 group flex flex-col items-center gap-2 rounded-2xl p-3 text-center"
                       >
                         <span
                           className="flex size-12 items-center justify-center rounded-2xl border border-white/18 bg-white/[0.08] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.65)] transition-transform duration-150 group-hover:scale-[1.03]"
@@ -401,21 +435,21 @@ export function GlassBoardModal() {
                     ))}
                   </div>
                 </section>
-              ) : (
+              ) : matches.length ? null : (
                 <div className="py-10 text-center text-xs text-[var(--glass-text-muted)]">
                   没有匹配「{query}」的入口，试试清空搜索或切换分类。
                 </div>
               )}
 
               {/* One-Click Study Workspaces */}
-              {category === 'all' && !q && workspaces.length > 0 && (
+              {matches.length > 0 && (
                 <section>
                   <div className="mb-3 flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-[var(--glass-text-muted)]">
                     <Layers className="size-3.5" aria-hidden="true" />
                     <span>一键学习工作区</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {workspaces.map((ws) => {
+                    {matches.map((ws, i) => {
                       const modeName = ws.focusModeId
                         ? focusModes.find((m) => m.id === ws.focusModeId)?.nameZh
                         : null;
@@ -450,9 +484,13 @@ export function GlassBoardModal() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleLaunchWorkspace(ws)}
+                              data-launch
+                              data-selected={selected(
+                                filteredConnectors.length + filteredFolders.length + i
+                              )}
+                              onClick={() => void handleLaunchWorkspace(ws)}
                               aria-label={`启动 ${ws.name}`}
-                              className="lg-interactive inline-flex h-8 items-center gap-1 rounded-xl border border-white/22 bg-white/14 px-3 text-xs font-medium text-white"
+                              className="lg-interactive data-[selected=true]:ring-2 data-[selected=true]:ring-white/80 inline-flex h-8 items-center gap-1 rounded-xl border border-white/22 bg-white/14 px-3 text-xs font-medium text-white"
                             >
                               <Play className="size-3 fill-current" aria-hidden="true" />
                               <span>启动</span>
@@ -469,7 +507,7 @@ export function GlassBoardModal() {
             {/* Bottom-Right Live Glass Opacity Slider (GlassBoard signature control) */}
             <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--glass-divider)] px-6 py-3">
               <span className="text-[11px] text-[var(--glass-text-muted)]">
-                Esc 收起面板 · 透明度滑块与主时钟、侧栏实时联动
+                ↑ ↓ 选择 · 回车打开搜索结果 · Esc 收起
               </span>
 
               <div className="flex items-center gap-3">

@@ -104,6 +104,10 @@ export interface DeskDecorItem {
 }
 
 export interface FurnitureConfig {
+  layout: 'studio' | 'free';
+  studioLampOn: boolean;
+  studioView: 'front' | 'side';
+  clockFace: 'digits' | 'dials';
   wallpaperId: WallpaperId;
   customWallpaperDataUrl: string | null;
   windowFrame: WindowFrameStyle;

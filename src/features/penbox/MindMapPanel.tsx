@@ -795,7 +795,6 @@ function MindMapCanvasInner() {
               fitView
               fitViewOptions={{ padding: 0.22 }}
               deleteKeyCode={null}
-              proOptions={{ hideAttribution: true }}
               className="h-full w-full"
             >
               <Background

@@ -45,52 +45,6 @@
   }
 }
 
-@keyframes bubble-rise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.6);
-  }
-  20% {
-    opacity: 0.85;
-  }
-  80% {
-    opacity: 0.62;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(2px, -26px, 0) scale(1.04);
-  }
-}
-
-@keyframes steam-drift {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 4px, 0) scaleX(0.9);
-  }
-  30% {
-    opacity: 0.52;
-  }
-  70% {
-    opacity: 0.24;
-    transform: translate3d(4px, -16px, 0) scaleX(1.1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-2px, -30px, 0) scaleX(1.22);
-  }
-}
-
-@keyframes cup-glow-breathe {
-  0%, 100% {
-    opacity: 0.26;
-    transform: scale(0.96);
-  }
-  50% {
-    opacity: 0.66;
-    transform: scale(1.05);
-  }
-}
-
 @keyframes cup-sip-bob {
   0% {
     transform: translate3d(0, 0, 0) rotate(0deg);
@@ -114,27 +68,6 @@
   50% {
     opacity: 0.85;
     transform: scale(1.12);
-  }
-}
-
-@keyframes cat-ear-twitch {
-  0%, 86%, 100% {
-    transform: rotate(0deg);
-  }
-  90% {
-    transform: rotate(-6deg);
-  }
-  94% {
-    transform: rotate(2deg);
-  }
-}
-
-@keyframes cat-breathe {
-  0%, 100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(1.035);
   }
 }
 
@@ -185,34 +118,12 @@
   animation: water-ripple 2.8s ease-out infinite;
 }
 
-.anim-bubble-rise {
-  animation: bubble-rise 2.6s ease-in infinite;
-}
-
-.anim-steam-drift {
-  animation: steam-drift 3.4s ease-out infinite;
-}
-
-.anim-cup-glow {
-  animation: cup-glow-breathe 2.6s ease-in-out infinite;
-}
-
 .anim-cup-sip {
   animation: cup-sip-bob 420ms ease-out 1;
 }
 
 .anim-droplet-glint {
   animation: droplet-glint 2.2s ease-in-out infinite;
-}
-
-.anim-cat-ear {
-  transform-origin: bottom center;
-  animation: cat-ear-twitch 6.5s ease-in-out infinite;
-}
-
-.anim-cat-breathe {
-  transform-origin: bottom center;
-  animation: cat-breathe 3.8s ease-in-out infinite;
 }
 
 .anim-candle-flicker {
@@ -232,13 +143,8 @@
   .anim-glass-enter,
   .anim-local-badge,
   .anim-water-ripple,
-  .anim-bubble-rise,
-  .anim-steam-drift,
-  .anim-cup-glow,
   .anim-cup-sip,
   .anim-droplet-glint,
-  .anim-cat-ear,
-  .anim-cat-breathe,
   .anim-candle-flicker,
   .anim-vinyl-spin,
   .anim-sun-ray {
@@ -249,13 +155,8 @@
 [data-reduce-motion='true'] .anim-glass-enter,
 [data-reduce-motion='true'] .anim-local-badge,
 [data-reduce-motion='true'] .anim-water-ripple,
-[data-reduce-motion='true'] .anim-bubble-rise,
-[data-reduce-motion='true'] .anim-steam-drift,
-[data-reduce-motion='true'] .anim-cup-glow,
 [data-reduce-motion='true'] .anim-cup-sip,
 [data-reduce-motion='true'] .anim-droplet-glint,
-[data-reduce-motion='true'] .anim-cat-ear,
-[data-reduce-motion='true'] .anim-cat-breathe,
 [data-reduce-motion='true'] .anim-candle-flicker,
 [data-reduce-motion='true'] .anim-vinyl-spin,
 [data-reduce-motion='true'] .anim-sun-ray {
@@ -263,12 +164,7 @@
 }
 
 [data-page-hidden='true'] .anim-water-ripple,
-[data-page-hidden='true'] .anim-bubble-rise,
-[data-page-hidden='true'] .anim-steam-drift,
-[data-page-hidden='true'] .anim-cup-glow,
 [data-page-hidden='true'] .anim-droplet-glint,
-[data-page-hidden='true'] .anim-cat-ear,
-[data-page-hidden='true'] .anim-cat-breathe,
 [data-page-hidden='true'] .anim-candle-flicker,
 [data-page-hidden='true'] .anim-vinyl-spin,
 [data-page-hidden='true'] .anim-sun-ray {

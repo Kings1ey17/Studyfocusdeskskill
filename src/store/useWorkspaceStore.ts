@@ -134,6 +134,10 @@ function createDefaultDecor(): DeskDecorItem[] {
 
 function createDefaultFurniture(): FurnitureConfig {
   return {
+    layout: 'studio',
+    studioLampOn: true,
+    studioView: 'front',
+    clockFace: 'digits',
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
     windowFrame: 'modern-black',
@@ -471,7 +475,7 @@ export interface WorkspaceState {
   dismissToast: (id: string) => void;
 
   // Timer & Focus Modes
-  tickTimerSecond: () => { completedPhase?: TimerPhase; focusCompletedMinutes?: number };
+  tickTimerSecond: (seconds?: number) => { completedPhase?: TimerPhase; focusCompletedMinutes?: number };
   startTimer: () => void;
   pauseTimer: () => void;
   toggleTimer: () => void;
@@ -487,6 +491,10 @@ export interface WorkspaceState {
   checkConnectorAccess: (connector: AppConnector) => { allowed: boolean; mode?: FocusModeProfile };
 
   // Furniture & Scenery
+  setDeskLayout: (layout: FurnitureConfig['layout']) => void;
+  toggleStudioLamp: () => void;
+  setStudioView: (view: FurnitureConfig['studioView']) => void;
+  toggleClockFace: () => void;
   setWallpaper: (id: WallpaperId, customDataUrl?: string | null) => void;
   setWindowFrame: (frame: WindowFrameStyle) => void;
   setDeskSurface: (surface: DeskSurfaceStyle) => void;
@@ -635,20 +643,20 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
       dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-      tickTimerSecond: () => {
+      tickTimerSecond: (seconds = 1) => {
         const state = get();
-        if (!state.timer.isRunning) return {};
+        if (!state.timer.isRunning || !Number.isSafeInteger(seconds) || seconds < 1) return {};
 
         if (state.timer.mode === 'stopwatch') {
           set((s) => ({
-            timer: { ...s.timer, elapsedSeconds: s.timer.elapsedSeconds + 1 },
+            timer: { ...s.timer, elapsedSeconds: s.timer.elapsedSeconds + seconds },
           }));
           return {};
         }
 
-        if (state.timer.remainingSeconds > 1) {
+        if (state.timer.remainingSeconds > seconds) {
           set((s) => ({
-            timer: { ...s.timer, remainingSeconds: s.timer.remainingSeconds - 1 },
+            timer: { ...s.timer, remainingSeconds: s.timer.remainingSeconds - seconds },
           }));
           return {};
         }
@@ -845,6 +853,14 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         return { allowed, mode };
       },
 
+      setDeskLayout: (layout) => set((s) => ({ furniture: { ...s.furniture, layout } })),
+      toggleClockFace: () => set((s) => ({
+        furniture: { ...s.furniture, clockFace: s.furniture.clockFace === 'dials' ? 'digits' : 'dials' },
+      })),
+      setStudioView: (studioView) => set((s) => ({ furniture: { ...s.furniture, studioView } })),
+      toggleStudioLamp: () => set((s) => ({
+        furniture: { ...s.furniture, studioLampOn: !s.furniture.studioLampOn },
+      })),
       setWallpaper: (id, customDataUrl) =>
         set((s) => ({
           furniture: {
@@ -955,7 +971,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           hydration: {
             ...s.hydration,
             todayDate: todayKey(),
-            todayCups: s.hydration.todayCups + 1,
+            todayCups: s.hydration.todayDate === todayKey() ? s.hydration.todayCups + 1 : 1,
             lastDrinkAt: nowMs,
             reminderDue: false,
           },
@@ -1032,6 +1048,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       toggleTaskComplete: (id) =>
         set((s) => ({
+          timer: s.timer.activeTaskId === id ? { ...s.timer, activeTaskId: null } : s.timer,
           tasks: s.tasks.map((t) =>
             t.id === id
               ? {
@@ -1365,7 +1382,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'studyfocusdeskskill-v2',
-      version: 3,
+      version: 4,
       migrate: (persisted: unknown, version: number) => {
         const p = (persisted ?? {}) as Partial<WorkspaceState> & {
           settings?: Partial<AppSettings>;
@@ -1416,7 +1433,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 : defSettings.clock24Hour,
           },
           workspaces:
-            Array.isArray(p.workspaces) && p.workspaces.length > 0
+            Array.isArray(p.workspaces)
               ? p.workspaces
               : createDefaultWorkspaces(),
           focusLogs: Array.isArray(p.focusLogs)

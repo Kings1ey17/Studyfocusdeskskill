@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn';
 import { LiquidGlassSurface } from '../../components/glass/LiquidGlassSurface';
 
 export interface PenBoxPropProps {
+  studio?: boolean;
   isLampOn?: boolean;
   className?: string;
 }
@@ -15,7 +16,10 @@ const PENBOX_ASSETS: Record<PenBoxStyle, { src: string; extraFilter?: string }> 
   'wood-drawer': { src: '/props/penbox_walnut.png' },
   'frosted-acrylic': { src: '/props/penbox_acrylic.png' },
   'canvas-pouch': { src: '/props/penbox_walnut.png', extraFilter: 'saturate(0.75) brightness(1.06)' },
-  'brushed-aluminum': { src: '/props/penbox_acrylic.png', extraFilter: 'brightness(1.22) contrast(1.08)' },
+  'brushed-aluminum': {
+    src: '/props/penbox_acrylic.png',
+    extraFilter: 'brightness(1.22) contrast(1.08)',
+  },
 };
 
 /**
@@ -23,7 +27,7 @@ const PENBOX_ASSETS: Record<PenBoxStyle, { src: string; extraFilter?: string }> 
  * acrylic pen organizer (raytraced). Clicking opens an anchored quick-note popover
  * positioned cleanly away from the center Studio Display clock and status label.
  */
-export function PenBoxProp({ isLampOn = true, className }: PenBoxPropProps) {
+export function PenBoxProp({ studio = false, isLampOn = true, className }: PenBoxPropProps) {
   const penBoxStyle = useWorkspaceStore((s) => s.furniture.penBoxStyle);
   const enabled = useWorkspaceStore((s) => Boolean(s.enabledExtensions['pen-box-studio']));
   const openPenBoxStudio = useWorkspaceStore((s) => s.openPenBoxStudio);
@@ -85,7 +89,10 @@ export function PenBoxProp({ isLampOn = true, className }: PenBoxPropProps) {
   const asset = PENBOX_ASSETS[penBoxStyle] ?? PENBOX_ASSETS['wood-drawer'];
 
   return (
-    <div ref={containerRef} className={cn('relative flex flex-col items-center', className)}>
+    <div
+      ref={containerRef}
+      className={cn('relative flex flex-col items-center', studio && 'studio-pens', className)}
+    >
       {/* Anchored Quick-Note Capture Popover (clears Studio Display completely) */}
       {popoverOpen && (
         <LiquidGlassSurface
@@ -176,7 +183,9 @@ export function PenBoxProp({ isLampOn = true, className }: PenBoxPropProps) {
         aria-expanded={popoverOpen}
         aria-label={enabled ? '笔盒：点击快速记录，或打开笔盒工作室' : t.desk.penBoxDisabledTooltip}
         className={cn(
-          'lg-prop-btn group relative flex flex-col items-center focus:outline-none',
+          studio
+            ? 'studio-target group size-full'
+            : 'lg-prop-btn group relative flex flex-col items-center focus:outline-none',
           !enabled && 'opacity-55'
         )}
       >
@@ -189,41 +198,42 @@ export function PenBoxProp({ isLampOn = true, className }: PenBoxPropProps) {
           </span>
         )}
 
-        <div className="relative h-[108px] w-[72px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[58px]">
-          <img
-            src={asset.src}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="h-full w-full select-none object-contain object-bottom"
-            style={{
-              filter: [
-                isLampOn ? 'brightness(1.03)' : 'brightness(0.92)',
-                asset.extraFilter ?? '',
-              ]
-                .filter(Boolean)
-                .join(' '),
-            }}
-          />
-        </div>
+        {!studio && (
+          <>
+            <div className="relative h-[108px] w-[72px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[58px]">
+              <img
+                src={asset.src}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="h-full w-full select-none object-contain object-bottom"
+                style={{
+                  filter: [isLampOn ? 'brightness(1.03)' : 'brightness(0.92)', asset.extraFilter ?? '']
+                    .filter(Boolean)
+                    .join(' '),
+                }}
+              />
+            </div>
 
-        {/* Dual shadow: tight contact occlusion + soft forward-right cast */}
-        <div
-          className="pointer-events-none -mt-1.5 h-2 w-[78%] rounded-full blur-[1px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.85) 0%, rgba(2, 3, 5, 0.38) 60%, transparent 86%)',
-          }}
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none -mt-1.5 ml-5 h-3 w-[94%] rounded-full blur-[4px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.45) 0%, transparent 78%)',
-          }}
-          aria-hidden="true"
-        />
+            {/* Dual shadow: tight contact occlusion + soft forward-right cast */}
+            <div
+              className="pointer-events-none -mt-1.5 h-2 w-[78%] rounded-full blur-[1px]"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.85) 0%, rgba(2, 3, 5, 0.38) 60%, transparent 86%)',
+              }}
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none -mt-1.5 ml-5 h-3 w-[94%] rounded-full blur-[4px]"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.45) 0%, transparent 78%)',
+              }}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </button>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 import { WALLPAPER_PRESETS } from './types/workspace';
@@ -9,6 +9,7 @@ import { desktopBridge } from './platform/desktopBridge';
 import { LiquidGlassDefs } from './components/glass/LiquidGlassDefs';
 import { LiquidGlassSurface } from './components/glass/LiquidGlassSurface';
 import { resolveActiveWallpaperPreset } from './features/desk/WindowBackdrop';
+import { StudioDesk } from './features/desk/StudioDesk';
 import { DeskScene } from './features/desk/DeskScene';
 import { FurnitureStudioDrawer } from './features/furniture/FurnitureStudioDrawer';
 import { FrostedFocusClock } from './features/focus/FrostedFocusClock';
@@ -106,11 +107,18 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Global 1-second Pomodoro ticker + periodic hydration/eye-care check
+  // Tab throttling can suppress many callbacks. Account for elapsed wall time
+  // once, keep sub-second remainder, and stop at the end of the current phase.
   useEffect(() => {
-    let hydrationCounter = 0;
-    const id = window.setInterval(() => {
-      const result = tickTimerSecond();
+    if (!isRunning) return;
+    let last = Date.now();
+    const update = () => {
+      const now = Date.now();
+      if (now < last) last = now;
+      const seconds = Math.floor((now - last) / 1000);
+      if (seconds === 0) return;
+      last += seconds * 1000;
+      const result = tickTimerSecond(seconds);
       if (result.completedPhase) {
         const state = useWorkspaceStore.getState();
         const mode = state.focusModes.find((m) => m.id === state.timer.activeFocusModeId);
@@ -126,30 +134,51 @@ export function App() {
           desktopBridge.sendNativeNotification('Studyfocusdeskskill', msg).catch(() => {});
         }
       }
+    };
+    const id = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [isRunning, tickTimerSecond, pushToast]);
 
-      hydrationCounter += 1;
-      if (hydrationCounter >= 15) {
-        hydrationCounter = 0;
-        tickHydrationCheck(Date.now());
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [tickTimerSecond, tickHydrationCheck, pushToast]);
+  useEffect(() => {
+    const check = () => tickHydrationCheck(Date.now());
+    const id = window.setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [tickHydrationCheck]);
 
   const preset = resolveActiveWallpaperPreset(wallpaperId);
   const customSrc = wallpaperId === 'custom' && customWallpaperDataUrl ? customWallpaperDataUrl : null;
   const activeMode = focusModes.find((m) => m.id === activeFocusModeId);
 
-  const rootStyle: React.CSSProperties = {
-    '--glass-blur': `${settings.glassBlurStrength}px`,
-    '--glass-opacity': String(settings.glassOpacity),
-    '--glass-edge-strength': String(settings.glassEdgeStrength),
-    '--scene-tint': preset.tintCss,
-    '--scene-accent': preset.accentHex,
-    '--scene-accent-soft': preset.accentSoftCss,
-    '--scene-scrim': preset.scrimCss,
-  } as React.CSSProperties;
+  // Radix dialogs live under body, outside the app's React root.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const tokens = {
+      '--glass-blur': `${settings.glassBlurStrength}px`,
+      '--glass-opacity': String(settings.glassOpacity),
+      '--glass-edge-strength': String(settings.glassEdgeStrength),
+      '--scene-tint': preset.tintCss,
+      '--scene-accent': preset.accentHex,
+      '--scene-accent-soft': preset.accentSoftCss,
+      '--scene-scrim': preset.scrimCss,
+    };
+    for (const [key, value] of Object.entries(tokens)) html.style.setProperty(key, value);
+    html.dataset.reduceMotion = String(settings.reduceMotionOverride);
+    return () => {
+      for (const key of Object.keys(tokens)) html.style.removeProperty(key);
+      delete html.dataset.reduceMotion;
+    };
+  }, [settings, preset]);
 
+  const layout = useWorkspaceStore((s) => s.furniture.layout);
+  const studio = activeRoute === 'home' && layout !== 'free';
   const isHome = activeRoute === 'home';
   const sidebarFadeClass =
     isHome && isRunning
@@ -161,29 +190,27 @@ export function App() {
   return (
     <Tooltip.Provider delayDuration={250}>
       <div
-        data-reduce-motion={settings.reduceMotionOverride ? 'true' : 'false'}
         data-page-hidden={pageHidden ? 'true' : 'false'}
         className={cn(
           'relative flex h-dvh w-full overflow-hidden bg-[#0e1015] text-[var(--glass-text)]',
           settings.liquidRefractionEnabled && 'lg-refract-enabled'
         )}
-        style={rootStyle}
       >
         <LiquidGlassDefs />
 
-        {/* Full-bleed eagerly mounted crossfading wallpapers behind the entire workspace */}
-        <div className="pointer-events-none absolute inset-0 z-backdrop overflow-hidden bg-[#0e1015]">
-          <WallpaperCrossfade activeId={wallpaperId} customSrc={customSrc} blurred={!isHome} />
-          <div
-            className={cn(
-              'absolute inset-0 transition-colors duration-200 ease-out',
-              isHome ? 'bg-black/14' : 'bg-[#0b0d12]/62'
-            )}
-          />
-        </div>
+        {!studio && (
+          <div className="pointer-events-none absolute inset-0 z-backdrop overflow-hidden bg-[#0e1015]">
+            <WallpaperCrossfade activeId={wallpaperId} customSrc={customSrc} blurred={!isHome} />
+            <div
+              className={cn(
+                'absolute inset-0 transition-colors duration-200 ease-out',
+                isHome ? 'bg-black/14' : 'bg-[#0b0d12]/62'
+              )}
+            />
+          </div>
+        )}
 
-        {/* Fixed-width floating sidebar overlay on Home: fades via opacity on run so central clock/computer shift = 0px */}
-        {isHome ? (
+        {studio ? null : isHome ? (
           <div
             className={cn(
               'fixed inset-y-3 left-3 z-sidebar transition-opacity duration-200 ease-out',
@@ -200,7 +227,9 @@ export function App() {
 
         {/* Main Workspace Stage — full-bleed on Home so tabletop & window span unbroken behind fading sidebar */}
         <main className="relative z-desk flex min-w-0 flex-1 flex-col overflow-hidden">
-          {isHome ? (
+          {studio ? (
+            <StudioDesk />
+          ) : isHome ? (
             <DeskScene
               className="h-full w-full"
               contentPaddingClass={sidebarCollapsed ? 'pl-[84px]' : 'pl-[240px]'}
@@ -243,9 +272,11 @@ export function App() {
             aria-live="polite"
             className="pointer-events-none fixed left-[256px] top-4 z-toast flex flex-col gap-2"
             style={
-              isHome && sidebarCollapsed
-                ? { left: '100px' }
-                : undefined
+              studio
+                ? { left: '50%', transform: 'translateX(-50%)', top: '12%' }
+                : isHome && sidebarCollapsed
+                  ? { left: '100px' }
+                  : undefined
             }
           >
             {toasts.map((toast) => (

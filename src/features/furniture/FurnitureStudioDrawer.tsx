@@ -41,7 +41,11 @@ const DESK_SURFACE_OPTIONS: Array<{
   zh: string;
   swatch: string;
 }> = [
-  { value: 'matte-charcoal', zh: '哑光炭黑', swatch: 'linear-gradient(135deg, #32363e 0%, #15171c 100%)' },
+  {
+    value: 'matte-charcoal',
+    zh: '哑光炭黑',
+    swatch: 'linear-gradient(135deg, #32363e 0%, #15171c 100%)',
+  },
   { value: 'walnut', zh: '深胡桃木', swatch: 'linear-gradient(135deg, #6d4a30 0%, #3d2718 100%)' },
   { value: 'light-oak', zh: '浅橡木', swatch: 'linear-gradient(135deg, #dcc29d 0%, #bd996c 100%)' },
   { value: 'cream-stone', zh: '奶油岩板', swatch: 'linear-gradient(135deg, #eee8dc 0%, #d2c8b6 100%)' },
@@ -54,8 +58,16 @@ const DESK_MAT_OPTIONS: Array<{
   swatch: string;
 }> = [
   { value: 'wool-felt', zh: '羊毛毡灰', swatch: 'linear-gradient(135deg, #b8bcc2 0%, #8c9199 100%)' },
-  { value: 'charcoal-leather', zh: '哑光炭黑皮垫', swatch: 'linear-gradient(135deg, #2a2d33 0%, #14161a 100%)' },
-  { value: 'none', zh: '无桌垫', swatch: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%)' },
+  {
+    value: 'charcoal-leather',
+    zh: '哑光炭黑皮垫',
+    swatch: 'linear-gradient(135deg, #2a2d33 0%, #14161a 100%)',
+  },
+  {
+    value: 'none',
+    zh: '无桌垫',
+    swatch: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%)',
+  },
 ];
 
 const COMPUTER_OPTIONS: Array<{ value: ComputerStyle; zh: string }> = [
@@ -66,17 +78,41 @@ const COMPUTER_OPTIONS: Array<{ value: ComputerStyle; zh: string }> = [
 ];
 
 const CUP_OPTIONS: Array<{ value: CupStyle; zh: string; tint: string }> = [
-  { value: 'clear-glass', zh: '硼硅玻璃杯', tint: 'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, #9ab4c6 100%)' },
-  { value: 'matte-thermos', zh: '钛灰金属杯', tint: 'linear-gradient(180deg, #75797f 0%, #2f3338 100%)' },
+  {
+    value: 'clear-glass',
+    zh: '硼硅玻璃杯',
+    tint: 'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, #9ab4c6 100%)',
+  },
+  {
+    value: 'matte-thermos',
+    zh: '钛灰金属杯',
+    tint: 'linear-gradient(180deg, #75797f 0%, #2f3338 100%)',
+  },
   { value: 'ceramic-tea', zh: '粗陶茶杯', tint: 'linear-gradient(180deg, #ede5d6 0%, #b5aa99 100%)' },
   { value: 'iced-matcha', zh: '棱纹冰抹茶', tint: 'linear-gradient(180deg, #4b7a44 0%, #ece7d8 100%)' },
 ];
 
 const PENBOX_OPTIONS: Array<{ value: PenBoxStyle; zh: string; swatch: string }> = [
-  { value: 'wood-drawer', zh: '胡桃木黄铜', swatch: 'linear-gradient(135deg, #785234 0%, #442b1a 70%, #c8aa68 100%)' },
-  { value: 'frosted-acrylic', zh: '烟色亚克力', swatch: 'linear-gradient(135deg, #4b5260 0%, #1d2128 100%)' },
-  { value: 'canvas-pouch', zh: '胡桃木双格', swatch: 'linear-gradient(135deg, #8b6a48 0%, #523b25 100%)' },
-  { value: 'brushed-aluminum', zh: '拉丝铝合金', swatch: 'linear-gradient(135deg, #eef1f5 0%, #9fa7b2 100%)' },
+  {
+    value: 'wood-drawer',
+    zh: '胡桃木黄铜',
+    swatch: 'linear-gradient(135deg, #785234 0%, #442b1a 70%, #c8aa68 100%)',
+  },
+  {
+    value: 'frosted-acrylic',
+    zh: '烟色亚克力',
+    swatch: 'linear-gradient(135deg, #4b5260 0%, #1d2128 100%)',
+  },
+  {
+    value: 'canvas-pouch',
+    zh: '胡桃木双格',
+    swatch: 'linear-gradient(135deg, #8b6a48 0%, #523b25 100%)',
+  },
+  {
+    value: 'brushed-aluminum',
+    zh: '拉丝铝合金',
+    swatch: 'linear-gradient(135deg, #eef1f5 0%, #9fa7b2 100%)',
+  },
 ];
 
 const DECOR_META: Record<
@@ -96,6 +132,9 @@ export function FurnitureStudioDrawer() {
   const setOpen = useWorkspaceStore((s) => s.setFurnitureDrawerOpen);
   const furniture = useWorkspaceStore((s) => s.furniture);
 
+  const setDeskLayout = useWorkspaceStore((s) => s.setDeskLayout);
+  const toggleStudioLamp = useWorkspaceStore((s) => s.toggleStudioLamp);
+  const studio = furniture.layout !== 'free';
   const setWallpaper = useWorkspaceStore((s) => s.setWallpaper);
   const setWindowFrame = useWorkspaceStore((s) => s.setWindowFrame);
   const setDeskSurface = useWorkspaceStore((s) => s.setDeskSurface);
@@ -122,11 +161,26 @@ export function FurnitureStudioDrawer() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setWallpaper('custom', reader.result);
-        pushToast('已应用自定义窗景', 'success');
+    reader.onload = async () => {
+      if (typeof reader.result !== 'string') return;
+      const image = new Image();
+      image.src = reader.result;
+      try {
+        await image.decode();
+      } catch {
+        pushToast('图片无法解码，请换一张照片。', 'warning');
+        return;
       }
+      const previous = useWorkspaceStore.getState().furniture;
+      try {
+        setWallpaper('custom', reader.result);
+      } catch {
+        // Persist updates the store before the browser reports a full storage quota.
+        useWorkspaceStore.setState({ furniture: previous });
+        pushToast('本地存储空间不足，已恢复之前的窗景。请使用较小的图片。', 'warning');
+        return;
+      }
+      pushToast('已应用自定义窗景', 'success');
     };
     reader.onerror = () => {
       pushToast('读取图片失败', 'warning');
@@ -146,11 +200,11 @@ export function FurnitureStudioDrawer() {
         >
           <div className="flex shrink-0 items-center justify-between border-b border-[var(--glass-divider)] px-5 py-4">
             <div>
-              <Dialog.Title className="text-base font-semibold text-white">
-                家具与窗景工坊
-              </Dialog.Title>
+              <Dialog.Title className="text-base font-semibold text-white">家具与窗景工坊</Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs text-[var(--glass-text-secondary)]">
-                实时切换窗外风景、窗框、桌板、桌垫材质与桌面摆件。
+                {studio
+                  ? '窗光跟随外景变化。切换到自由搭配可单独更换家具。'
+                  : '自选桌板、桌垫与摆件，搭配会自动保存。'}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -165,7 +219,45 @@ export function FurnitureStudioDrawer() {
           </div>
 
           <div className="glass-scroll flex-1 space-y-6 overflow-y-auto px-5 py-4">
-            {/* 1. Scenic Wallpapers */}
+            <SectionGroup title="桌面布局">
+              <div className="grid grid-cols-2 gap-2">
+                <OptionTile
+                  label="窗边工作室"
+                  selected={studio}
+                  onClick={() => setDeskLayout('studio')}
+                  preview={
+                    <img
+                      src="/studio/alpine_morning-on.webp"
+                      alt=""
+                      className="h-8 w-12 rounded bg-sky-100 object-cover"
+                    />
+                  }
+                />
+                <OptionTile
+                  label="自由搭配"
+                  selected={!studio}
+                  onClick={() => setDeskLayout('free')}
+                  preview={
+                    <img
+                      src="/desks/desk_charcoal.jpg"
+                      alt=""
+                      className="h-8 w-12 rounded object-cover"
+                    />
+                  }
+                />
+              </div>
+              {studio && (
+                <button
+                  type="button"
+                  onClick={toggleStudioLamp}
+                  aria-pressed={furniture.studioLampOn}
+                  className="flex w-full items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-xs hover:bg-white/15"
+                >
+                  <LampDesk className="size-4" /> 桌面灯
+                  <span className="ml-auto">{furniture.studioLampOn ? '已开启' : '已关闭'}</span>
+                </button>
+              )}
+            </SectionGroup>
             <SectionGroup title="窗外风景壁纸">
               <div className="grid grid-cols-2 gap-2.5">
                 {WALLPAPER_PRESETS.map((preset) => {
@@ -174,6 +266,8 @@ export function FurnitureStudioDrawer() {
                     <button
                       key={preset.id}
                       type="button"
+                      aria-pressed={selected}
+                      aria-label={preset.nameZh}
                       onClick={() => setWallpaper(preset.id)}
                       className={cn(
                         'lg-interactive group relative overflow-hidden rounded-xl border text-left',
@@ -208,6 +302,8 @@ export function FurnitureStudioDrawer() {
                 {furniture.customWallpaperDataUrl && (
                   <button
                     type="button"
+                    aria-label="自定义图片"
+                    aria-pressed={furniture.wallpaperId === 'custom'}
                     onClick={() => setWallpaper('custom', furniture.customWallpaperDataUrl)}
                     className={cn(
                       'lg-interactive group relative overflow-hidden rounded-xl border text-left',
@@ -259,187 +355,193 @@ export function FurnitureStudioDrawer() {
                   </button>
                 )}
               </div>
+              {studio && furniture.wallpaperId === 'custom' && (
+                <p className="text-xs text-white/75">
+                  根据图片明暗和色调，在本地匹配最接近的预设光线。
+                </p>
+              )}
             </SectionGroup>
 
-            {/* 2. Desk Mat Material (NEW - matches real desk photos) */}
-            <SectionGroup title="桌垫材质">
-              <div className="grid grid-cols-3 gap-2">
-                {DESK_MAT_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.deskMatStyle === opt.value}
-                    onClick={() => setDeskMatStyle(opt.value)}
-                    preview={
-                      <span
-                        className="block h-6 w-7 rounded-md border border-white/25 shadow-inner"
-                        style={{ background: opt.swatch }}
+            {!studio && (
+              <>
+                <SectionGroup title="桌垫材质">
+                  <div className="grid grid-cols-3 gap-2">
+                    {DESK_MAT_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.deskMatStyle === opt.value}
+                        onClick={() => setDeskMatStyle(opt.value)}
+                        preview={
+                          <span
+                            className="block h-6 w-7 rounded-md border border-white/25 shadow-inner"
+                            style={{ background: opt.swatch }}
+                          />
+                        }
                       />
-                    }
-                  />
-                ))}
-              </div>
-            </SectionGroup>
+                    ))}
+                  </div>
+                </SectionGroup>
 
-            {/* 3. Desk Surface */}
-            <SectionGroup title="书桌木石台面">
-              <div className="grid grid-cols-2 gap-2">
-                {DESK_SURFACE_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.deskSurface === opt.value}
-                    onClick={() => setDeskSurface(opt.value)}
-                    preview={
-                      <span
-                        className="block size-7 rounded-lg border border-white/25 shadow-inner"
-                        style={{ background: opt.swatch }}
+                {/* 3. Desk Surface */}
+                <SectionGroup title="书桌木石台面">
+                  <div className="grid grid-cols-2 gap-2">
+                    {DESK_SURFACE_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.deskSurface === opt.value}
+                        onClick={() => setDeskSurface(opt.value)}
+                        preview={
+                          <span
+                            className="block size-7 rounded-lg border border-white/25 shadow-inner"
+                            style={{ background: opt.swatch }}
+                          />
+                        }
                       />
-                    }
-                  />
-                ))}
-              </div>
-            </SectionGroup>
+                    ))}
+                  </div>
+                </SectionGroup>
 
-            {/* 4. Window Frames */}
-            <SectionGroup title="窗框样式">
-              <div className="grid grid-cols-2 gap-2">
-                {WINDOW_FRAME_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.windowFrame === opt.value}
-                    onClick={() => setWindowFrame(opt.value)}
-                    preview={<WindowFrameThumb style={opt.value} />}
-                  />
-                ))}
-              </div>
-            </SectionGroup>
-
-            {/* 5. Computer Styles */}
-            <SectionGroup title="电脑款式">
-              <div className="grid grid-cols-2 gap-2">
-                {COMPUTER_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.computerStyle === opt.value}
-                    onClick={() => setComputerStyle(opt.value)}
-                    preview={<ComputerThumb style={opt.value} />}
-                  />
-                ))}
-              </div>
-            </SectionGroup>
-
-            {/* 6. Water Cup Styles */}
-            <SectionGroup title="水杯样式">
-              <div className="grid grid-cols-2 gap-2">
-                {CUP_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.cupStyle === opt.value}
-                    onClick={() => setCupStyle(opt.value)}
-                    preview={
-                      <span
-                        className="block h-7 w-5 rounded-t-[3px] rounded-b-[7px] border border-white/40 shadow-sm"
-                        style={{ background: opt.tint }}
+                {/* 4. Window Frames */}
+                <SectionGroup title="窗框样式">
+                  <div className="grid grid-cols-2 gap-2">
+                    {WINDOW_FRAME_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.windowFrame === opt.value}
+                        onClick={() => setWindowFrame(opt.value)}
+                        preview={<WindowFrameThumb style={opt.value} />}
                       />
-                    }
-                  />
-                ))}
-              </div>
-            </SectionGroup>
+                    ))}
+                  </div>
+                </SectionGroup>
 
-            {/* 7. Pen Box Styles */}
-            <SectionGroup title="笔盒样式">
-              <div className="grid grid-cols-2 gap-2">
-                {PENBOX_OPTIONS.map((opt) => (
-                  <OptionTile
-                    key={opt.value}
-                    label={opt.zh}
-                    selected={furniture.penBoxStyle === opt.value}
-                    onClick={() => setPenBoxStyle(opt.value)}
-                    preview={
-                      <span
-                        className="block h-6 w-7 rounded-t-[3px] rounded-b-[6px] border border-white/35 shadow-sm"
-                        style={{ background: opt.swatch }}
+                {/* 5. Computer Styles */}
+                <SectionGroup title="电脑款式">
+                  <div className="grid grid-cols-2 gap-2">
+                    {COMPUTER_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.computerStyle === opt.value}
+                        onClick={() => setComputerStyle(opt.value)}
+                        preview={<ComputerThumb style={opt.value} />}
                       />
-                    }
-                  />
-                ))}
-              </div>
-            </SectionGroup>
+                    ))}
+                  </div>
+                </SectionGroup>
 
-            {/* 8. Desk Decor Items */}
-            <SectionGroup title="桌面摆件与顺序">
-              <div className="space-y-1.5">
-                {sortedDecor.map((item, idx) => {
-                  const meta = DECOR_META[item.type];
-                  const Icon = meta.icon;
-                  const canTogglePower = item.type === 'lamp' || item.type === 'candle';
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
-                          <Icon className="size-3.5" />
-                        </span>
-                        <span className="truncate text-xs font-medium text-white">
-                          {meta.zh}
-                        </span>
-                      </div>
+                {/* 6. Water Cup Styles */}
+                <SectionGroup title="水杯样式">
+                  <div className="grid grid-cols-2 gap-2">
+                    {CUP_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.cupStyle === opt.value}
+                        onClick={() => setCupStyle(opt.value)}
+                        preview={
+                          <span
+                            className="block h-7 w-5 rounded-t-[3px] rounded-b-[7px] border border-white/40 shadow-sm"
+                            style={{ background: opt.tint }}
+                          />
+                        }
+                      />
+                    ))}
+                  </div>
+                </SectionGroup>
 
-                      <div className="flex shrink-0 items-center gap-1">
-                        {canTogglePower && item.enabled && (
-                          <button
-                            type="button"
-                            onClick={() => toggleDecorActive(item.id)}
-                            className={cn(
-                              'mr-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-150',
-                              item.active !== false
-                                ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-white'
-                                : 'border-[var(--glass-border-subtle)] text-[var(--glass-text-muted)]'
+                {/* 7. Pen Box Styles */}
+                <SectionGroup title="笔盒样式">
+                  <div className="grid grid-cols-2 gap-2">
+                    {PENBOX_OPTIONS.map((opt) => (
+                      <OptionTile
+                        key={opt.value}
+                        label={opt.zh}
+                        selected={furniture.penBoxStyle === opt.value}
+                        onClick={() => setPenBoxStyle(opt.value)}
+                        preview={
+                          <span
+                            className="block h-6 w-7 rounded-t-[3px] rounded-b-[6px] border border-white/35 shadow-sm"
+                            style={{ background: opt.swatch }}
+                          />
+                        }
+                      />
+                    ))}
+                  </div>
+                </SectionGroup>
+
+                {/* 8. Desk Decor Items */}
+                <SectionGroup title="桌面摆件与顺序">
+                  <div className="space-y-1.5">
+                    {sortedDecor.map((item, idx) => {
+                      const meta = DECOR_META[item.type];
+                      const Icon = meta.icon;
+                      const canTogglePower = item.type === 'lamp' || item.type === 'candle';
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border-subtle)] bg-[var(--glass-input-bg)] px-3 py-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
+                              <Icon className="size-3.5" />
+                            </span>
+                            <span className="truncate text-xs font-medium text-white">{meta.zh}</span>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1">
+                            {canTogglePower && item.enabled && (
+                              <button
+                                type="button"
+                                onClick={() => toggleDecorActive(item.id)}
+                                className={cn(
+                                  'mr-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-150',
+                                  item.active !== false
+                                    ? 'border-[var(--scene-accent)] bg-[var(--scene-accent-soft)] text-white'
+                                    : 'border-[var(--glass-border-subtle)] text-[var(--glass-text-muted)]'
+                                )}
+                              >
+                                {item.active !== false ? '已开' : '已关'}
+                              </button>
                             )}
-                          >
-                            {item.active !== false ? '已开' : '已关'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => moveDecorItem(item.id, 'left')}
-                          disabled={idx === 0}
-                          aria-label={`前移 ${meta.zh}`}
-                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
-                        >
-                          <ArrowLeft className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveDecorItem(item.id, 'right')}
-                          disabled={idx === sortedDecor.length - 1}
-                          aria-label={`后移 ${meta.zh}`}
-                          className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
-                        >
-                          <ArrowRight className="size-3.5" />
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => moveDecorItem(item.id, 'left')}
+                              disabled={idx === 0}
+                              aria-label={`前移 ${meta.zh}`}
+                              className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
+                            >
+                              <ArrowLeft className="size-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveDecorItem(item.id, 'right')}
+                              disabled={idx === sortedDecor.length - 1}
+                              aria-label={`后移 ${meta.zh}`}
+                              className="flex size-6 items-center justify-center rounded-md text-[var(--glass-text-secondary)] hover:bg-white/10 hover:text-white disabled:opacity-30"
+                            >
+                              <ArrowRight className="size-3.5" />
+                            </button>
 
-                        <Switch.Root
-                          checked={item.enabled}
-                          onCheckedChange={() => toggleDecorItem(item.id)}
-                          aria-label={`显示 ${meta.zh}`}
-                          className="relative ml-1 inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full border border-[var(--glass-border-subtle)] bg-black/30 transition-colors duration-150 data-[state=checked]:border-[var(--scene-accent)] data-[state=checked]:bg-[var(--scene-accent)]"
-                        >
-                          <Switch.Thumb className="block size-[14px] translate-x-[1px] rounded-full bg-white shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-[15px]" />
-                        </Switch.Root>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </SectionGroup>
+                            <Switch.Root
+                              checked={item.enabled}
+                              onCheckedChange={() => toggleDecorItem(item.id)}
+                              aria-label={`显示 ${meta.zh}`}
+                              className="relative ml-1 inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full border border-[var(--glass-border-subtle)] bg-black/30 transition-colors duration-150 data-[state=checked]:border-[var(--scene-accent)] data-[state=checked]:bg-[var(--scene-accent)]"
+                            >
+                              <Switch.Thumb className="block size-[14px] translate-x-[1px] rounded-full bg-white shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-[15px]" />
+                            </Switch.Root>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </SectionGroup>
+              </>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
