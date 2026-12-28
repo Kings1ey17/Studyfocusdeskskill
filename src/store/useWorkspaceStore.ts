@@ -127,7 +127,7 @@ function createDefaultDecor(): DeskDecorItem[] {
     { id: 'decor-plant', type: 'plant', enabled: true, slot: 1 },
     { id: 'decor-books', type: 'books', enabled: true, slot: 2 },
     { id: 'decor-vinyl', type: 'vinyl', enabled: true, slot: 3, active: false },
-    { id: 'decor-cat', type: 'cat', enabled: true, slot: 4 },
+    { id: 'decor-cat', type: 'cat', enabled: false, slot: 4 },
     { id: 'decor-candle', type: 'candle', enabled: false, slot: 5, active: true },
   ];
 }
@@ -137,11 +137,11 @@ function createDefaultFurniture(): FurnitureConfig {
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
     windowFrame: 'modern-black',
-    deskSurface: 'walnut',
+    deskSurface: 'matte-charcoal',
     deskMatStyle: 'wool-felt',
     computerStyle: 'studio-display',
     cupStyle: 'clear-glass',
-    penBoxStyle: 'frosted-acrylic',
+    penBoxStyle: 'wood-drawer',
     decorItems: createDefaultDecor(),
   };
 }
@@ -1365,20 +1365,25 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'studyfocusdeskskill-v2',
-      version: 2,
-      migrate: (persisted: unknown) => {
+      version: 3,
+      migrate: (persisted: unknown, version: number) => {
         const p = (persisted ?? {}) as Partial<WorkspaceState> & {
           settings?: Partial<AppSettings>;
           furniture?: Partial<FurnitureConfig>;
         };
         const defFurniture = createDefaultFurniture();
         const defSettings = createDefaultSettings();
+        const shouldUpgradeScene = version < 3 && (!p.furniture?.deskSurface || p.furniture.deskSurface === 'walnut');
         return {
           ...p,
           furniture: {
             ...defFurniture,
             ...(p.furniture ?? {}),
+            deskSurface: shouldUpgradeScene ? defFurniture.deskSurface : (p.furniture?.deskSurface ?? defFurniture.deskSurface),
             deskMatStyle: p.furniture?.deskMatStyle ?? defFurniture.deskMatStyle,
+            penBoxStyle: version < 3 && p.furniture?.penBoxStyle === 'frosted-acrylic'
+              ? defFurniture.penBoxStyle
+              : (p.furniture?.penBoxStyle ?? defFurniture.penBoxStyle),
           },
           settings: {
             glassBlurStrength:

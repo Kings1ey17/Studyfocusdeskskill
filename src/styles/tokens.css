@@ -52,12 +52,12 @@
   --glass-input-bg: rgba(255, 255, 255, 0.08);
   --glass-divider: rgba(255, 255, 255, 0.11);
 
-  /* Responsive Desk Surface Height (keeps full desk readable on 1180x740 & 1440x900) */
-  --desk-height: 244px;
+  /* Responsive Desk Surface Height (seated 15° 3-plane depth on 1440x900 & 1180x740) */
+  --desk-height: 276px;
 }
 
 @media (max-height: 800px) {
   :root {
-    --desk-height: 208px;
+    --desk-height: 228px;
   }
 }

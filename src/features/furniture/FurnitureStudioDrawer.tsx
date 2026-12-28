@@ -41,6 +41,7 @@ const DESK_SURFACE_OPTIONS: Array<{
   zh: string;
   swatch: string;
 }> = [
+  { value: 'matte-charcoal', zh: '哑光炭黑', swatch: 'linear-gradient(135deg, #32363e 0%, #15171c 100%)' },
   { value: 'walnut', zh: '深胡桃木', swatch: 'linear-gradient(135deg, #6d4a30 0%, #3d2718 100%)' },
   { value: 'light-oak', zh: '浅橡木', swatch: 'linear-gradient(135deg, #dcc29d 0%, #bd996c 100%)' },
   { value: 'cream-stone', zh: '奶油岩板', swatch: 'linear-gradient(135deg, #eee8dc 0%, #d2c8b6 100%)' },
@@ -65,16 +66,16 @@ const COMPUTER_OPTIONS: Array<{ value: ComputerStyle; zh: string }> = [
 ];
 
 const CUP_OPTIONS: Array<{ value: CupStyle; zh: string; tint: string }> = [
-  { value: 'clear-glass', zh: '清透玻璃杯', tint: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, #8bc6e4 100%)' },
-  { value: 'ceramic-tea', zh: '粗陶茶杯', tint: 'linear-gradient(180deg, #f0e8da 0%, #b98b68 100%)' },
-  { value: 'matte-thermos', zh: '雾面保温杯', tint: 'linear-gradient(180deg, #798a84 0%, #46544f 100%)' },
-  { value: 'iced-matcha', zh: '冰抹茶拿铁', tint: 'linear-gradient(180deg, #62935b 0%, #efe9d8 100%)' },
+  { value: 'clear-glass', zh: '硼硅玻璃杯', tint: 'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, #9ab4c6 100%)' },
+  { value: 'matte-thermos', zh: '钛灰金属杯', tint: 'linear-gradient(180deg, #75797f 0%, #2f3338 100%)' },
+  { value: 'ceramic-tea', zh: '粗陶茶杯', tint: 'linear-gradient(180deg, #ede5d6 0%, #b5aa99 100%)' },
+  { value: 'iced-matcha', zh: '棱纹冰抹茶', tint: 'linear-gradient(180deg, #4b7a44 0%, #ece7d8 100%)' },
 ];
 
 const PENBOX_OPTIONS: Array<{ value: PenBoxStyle; zh: string; swatch: string }> = [
+  { value: 'wood-drawer', zh: '胡桃木黄铜', swatch: 'linear-gradient(135deg, #785234 0%, #442b1a 70%, #c8aa68 100%)' },
   { value: 'frosted-acrylic', zh: '烟色亚克力', swatch: 'linear-gradient(135deg, #4b5260 0%, #1d2128 100%)' },
-  { value: 'wood-drawer', zh: '胡桃木抽屉盒', swatch: 'linear-gradient(135deg, #9d6f45 0%, #684426 100%)' },
-  { value: 'canvas-pouch', zh: '棉麻笔袋筒', swatch: 'linear-gradient(135deg, #e7dcc8 0%, #c1b39b 100%)' },
+  { value: 'canvas-pouch', zh: '胡桃木双格', swatch: 'linear-gradient(135deg, #8b6a48 0%, #523b25 100%)' },
   { value: 'brushed-aluminum', zh: '拉丝铝合金', swatch: 'linear-gradient(135deg, #eef1f5 0%, #9fa7b2 100%)' },
 ];
 
@@ -83,10 +84,10 @@ const DECOR_META: Record<
   { zh: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   lamp: { zh: '建筑感台灯', icon: LampDesk },
-  plant: { zh: '陶瓷绿植盆栽', icon: Leaf },
-  books: { zh: '精装参考书', icon: BookOpen },
+  plant: { zh: '黑叶芋陶瓷盆栽', icon: Leaf },
+  books: { zh: '亚麻精装参考书', icon: BookOpen },
   vinyl: { zh: '黑胶唱片机', icon: Disc3 },
-  cat: { zh: '午睡陶瓷小猫', icon: Cat },
+  cat: { zh: '北欧雕塑小猫', icon: Cat },
   candle: { zh: '琥珀香薰蜡烛', icon: Flame },
 };
 

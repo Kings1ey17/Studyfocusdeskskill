@@ -25,8 +25,10 @@ describe('Studyfocusdeskskill workspace store', () => {
     expect(store.focusLogs).toEqual([]);
     expect(store.hydration.todayCups).toBe(0);
     expect(store.tasks.every((t) => !t.completed)).toBe(true);
+    expect(store.furniture.deskSurface).toBe('matte-charcoal');
     expect(store.furniture.deskMatStyle).toBe('wool-felt');
     expect(store.furniture.computerStyle).toBe('studio-display');
+    expect(store.furniture.penBoxStyle).toBe('wood-drawer');
 
     store.loadDemoFocusLogs();
     expect(useWorkspaceStore.getState().focusLogs.length).toBeGreaterThan(0);

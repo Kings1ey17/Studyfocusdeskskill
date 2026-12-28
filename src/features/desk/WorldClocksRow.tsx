@@ -70,11 +70,14 @@ export function WorldClocksRow({ isLampOn = true, className }: WorldClocksRowPro
     <div ref={containerRef} className={cn('relative flex flex-col items-start', className)}>
       <div
         className={cn(
-          'flex items-center gap-1 rounded-2xl border bg-[#0e1116]/78 px-2.5 py-1.5 backdrop-blur-xl transition-shadow duration-200',
+          'flex items-center gap-1 rounded-[14px] border bg-[#0b0d12]/88 px-2.5 py-1.5 backdrop-blur-xl transition-shadow duration-200',
           isLampOn
-            ? 'border-amber-200/22 shadow-[0_12px_26px_-10px_rgba(0,0,0,0.72),0_3px_8px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,232,192,0.32)]'
-            : 'border-white/16 shadow-[0_12px_26px_-10px_rgba(0,0,0,0.72),0_3px_8px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)]'
+            ? 'border-amber-100/20 shadow-[0_14px_26px_-8px_rgba(0,0,0,0.82),0_3px_8px_-1px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,232,196,0.34),inset_0_-1px_0_rgba(0,0,0,0.65)]'
+            : 'border-white/14 shadow-[0_14px_26px_-8px_rgba(0,0,0,0.82),0_3px_8px_-1px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.65)]'
         )}
+        style={{
+          backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(10,12,16,0) 45%, rgba(0,0,0,0.28) 100%)',
+        }}
       >
         {worldClocks.slice(0, 3).map((clock, idx) => {
           const isEditing = editingId === clock.id;

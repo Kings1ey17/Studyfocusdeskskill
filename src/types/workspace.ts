@@ -88,7 +88,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
 ];
 
 export type WindowFrameStyle = 'modern-black' | 'japanese-wood' | 'french-arch' | 'frameless';
-export type DeskSurfaceStyle = 'light-oak' | 'walnut' | 'cream-stone' | 'matte-white';
+export type DeskSurfaceStyle = 'matte-charcoal' | 'walnut' | 'light-oak' | 'cream-stone' | 'matte-white';
 export type DeskMatStyle = 'wool-felt' | 'charcoal-leather' | 'none';
 export type ComputerStyle = 'studio-display' | 'silver-laptop' | 'retro-cream' | 'dual-monitor';
 export type CupStyle = 'clear-glass' | 'ceramic-tea' | 'matte-thermos' | 'iced-matcha';
