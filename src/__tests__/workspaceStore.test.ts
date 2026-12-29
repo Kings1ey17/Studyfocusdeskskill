@@ -25,10 +25,10 @@ describe('Studyfocusdeskskill workspace store', () => {
     expect(store.focusLogs).toEqual([]);
     expect(store.hydration.todayCups).toBe(0);
     expect(store.tasks.every((t) => !t.completed)).toBe(true);
-    expect(store.furniture.deskSurface).toBe('matte-charcoal');
-    expect(store.furniture.deskMatStyle).toBe('wool-felt');
-    expect(store.furniture.computerStyle).toBe('studio-display');
-    expect(store.furniture.penBoxStyle).toBe('wood-drawer');
+    expect(store.furniture.studioLampOn).toBe(true);
+    expect(store.furniture.studioCandleOn).toBe(true);
+    expect(store.furniture.phoneOn).toBe(true);
+    expect(store.furniture.clockFace).toBe('digits');
 
     store.loadDemoFocusLogs();
     expect(useWorkspaceStore.getState().focusLogs.length).toBeGreaterThan(0);
@@ -130,8 +130,10 @@ describe('Studyfocusdeskskill workspace store', () => {
     store.deleteWorkspace(wsId);
     expect(useWorkspaceStore.getState().workspaces.some((w) => w.id === wsId)).toBe(false);
 
-    store.setDeskMatStyle('charcoal-leather');
-    expect(useWorkspaceStore.getState().furniture.deskMatStyle).toBe('charcoal-leather');
+    store.togglePhoneDisplay();
+    expect(useWorkspaceStore.getState().furniture.phoneOn).toBe(false);
+    store.toggleStudioCandle();
+    expect(useWorkspaceStore.getState().furniture.studioCandleOn).toBe(false);
   });
 
   it('triggers hydration reminder after interval and resets on drinkWater()', () => {

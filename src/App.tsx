@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
-import { WALLPAPER_PRESETS } from './types/workspace';
+import { WALLPAPER_PRESETS, resolveActiveWallpaperPreset } from './types/workspace';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import { cn } from './lib/cn';
 import { playPomodoroBell } from './lib/chime';
 import { desktopBridge } from './platform/desktopBridge';
 import { LiquidGlassDefs } from './components/glass/LiquidGlassDefs';
 import { LiquidGlassSurface } from './components/glass/LiquidGlassSurface';
-import { resolveActiveWallpaperPreset } from './features/desk/WindowBackdrop';
-import { DeskScene } from './features/desk/DeskScene';
+import { StudioDesk } from './features/desk/StudioDesk';
 import { FurnitureStudioDrawer } from './features/furniture/FurnitureStudioDrawer';
-import { FrostedFocusClock } from './features/focus/FrostedFocusClock';
 import { FocusModesView } from './features/focus/FocusModesView';
 import { FocusGuardModal } from './features/focus/FocusGuardModal';
 import { WorkbenchSidebar } from './features/sidebar/WorkbenchSidebar';
@@ -76,7 +74,6 @@ function WallpaperCrossfade({
 
 export function App() {
   const activeRoute = useWorkspaceStore((s) => s.activeRoute);
-  const sidebarCollapsed = useWorkspaceStore((s) => s.sidebarCollapsed);
   const wallpaperId = useWorkspaceStore((s) => s.furniture.wallpaperId);
   const customWallpaperDataUrl = useWorkspaceStore((s) => s.furniture.customWallpaperDataUrl);
   const settings = useWorkspaceStore((s) => s.settings);
@@ -84,8 +81,6 @@ export function App() {
   const dismissToast = useWorkspaceStore((s) => s.dismissToast);
   const enabledExtensions = useWorkspaceStore((s) => s.enabledExtensions);
   const isRunning = useWorkspaceStore((s) => s.timer.isRunning);
-  const activeFocusModeId = useWorkspaceStore((s) => s.timer.activeFocusModeId);
-  const focusModes = useWorkspaceStore((s) => s.focusModes);
   const tickTimerSecond = useWorkspaceStore((s) => s.tickTimerSecond);
   const tickHydrationCheck = useWorkspaceStore((s) => s.tickHydrationCheck);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
@@ -106,11 +101,18 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Global 1-second Pomodoro ticker + periodic hydration/eye-care check
+  // Tab throttling can suppress many callbacks. Account for elapsed wall time
+  // once, keep sub-second remainder, and stop at the end of the current phase.
   useEffect(() => {
-    let hydrationCounter = 0;
-    const id = window.setInterval(() => {
-      const result = tickTimerSecond();
+    if (!isRunning) return;
+    let last = Date.now();
+    const update = () => {
+      const now = Date.now();
+      if (now < last) last = now;
+      const seconds = Math.floor((now - last) / 1000);
+      if (seconds === 0) return;
+      last += seconds * 1000;
+      const result = tickTimerSecond(seconds);
       if (result.completedPhase) {
         const state = useWorkspaceStore.getState();
         const mode = state.focusModes.find((m) => m.id === state.timer.activeFocusModeId);
@@ -126,86 +128,77 @@ export function App() {
           desktopBridge.sendNativeNotification('Studyfocusdeskskill', msg).catch(() => {});
         }
       }
+    };
+    const id = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [isRunning, tickTimerSecond, pushToast]);
 
-      hydrationCounter += 1;
-      if (hydrationCounter >= 15) {
-        hydrationCounter = 0;
-        tickHydrationCheck(Date.now());
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [tickTimerSecond, tickHydrationCheck, pushToast]);
+  useEffect(() => {
+    const check = () => tickHydrationCheck(Date.now());
+    const id = window.setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [tickHydrationCheck]);
 
   const preset = resolveActiveWallpaperPreset(wallpaperId);
   const customSrc = wallpaperId === 'custom' && customWallpaperDataUrl ? customWallpaperDataUrl : null;
-  const activeMode = focusModes.find((m) => m.id === activeFocusModeId);
 
-  const rootStyle: React.CSSProperties = {
-    '--glass-blur': `${settings.glassBlurStrength}px`,
-    '--glass-opacity': String(settings.glassOpacity),
-    '--glass-edge-strength': String(settings.glassEdgeStrength),
-    '--scene-tint': preset.tintCss,
-    '--scene-accent': preset.accentHex,
-    '--scene-accent-soft': preset.accentSoftCss,
-    '--scene-scrim': preset.scrimCss,
-  } as React.CSSProperties;
+  // Radix dialogs live under body, outside the app's React root.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const tokens = {
+      '--glass-blur': `${settings.glassBlurStrength}px`,
+      '--glass-opacity': String(settings.glassOpacity),
+      '--glass-edge-strength': String(settings.glassEdgeStrength),
+      '--scene-tint': preset.tintCss,
+      '--scene-accent': preset.accentHex,
+      '--scene-accent-soft': preset.accentSoftCss,
+      '--scene-scrim': preset.scrimCss,
+    };
+    for (const [key, value] of Object.entries(tokens)) html.style.setProperty(key, value);
+    html.dataset.reduceMotion = String(settings.reduceMotionOverride);
+    return () => {
+      for (const key of Object.keys(tokens)) html.style.removeProperty(key);
+      delete html.dataset.reduceMotion;
+    };
+  }, [settings, preset]);
 
   const isHome = activeRoute === 'home';
-  const sidebarFadeClass =
-    isHome && isRunning
-      ? activeMode?.immersiveHideSidebar
-        ? 'opacity-0 hover:opacity-100 focus-within:opacity-100'
-        : 'opacity-[0.05] hover:opacity-100 focus-within:opacity-100'
-      : 'opacity-100';
 
   return (
     <Tooltip.Provider delayDuration={250}>
       <div
-        data-reduce-motion={settings.reduceMotionOverride ? 'true' : 'false'}
         data-page-hidden={pageHidden ? 'true' : 'false'}
         className={cn(
           'relative flex h-dvh w-full overflow-hidden bg-[#0e1015] text-[var(--glass-text)]',
           settings.liquidRefractionEnabled && 'lg-refract-enabled'
         )}
-        style={rootStyle}
       >
         <LiquidGlassDefs />
 
-        {/* Full-bleed eagerly mounted crossfading wallpapers behind the entire workspace */}
-        <div className="pointer-events-none absolute inset-0 z-backdrop overflow-hidden bg-[#0e1015]">
-          <WallpaperCrossfade activeId={wallpaperId} customSrc={customSrc} blurred={!isHome} />
-          <div
-            className={cn(
-              'absolute inset-0 transition-colors duration-200 ease-out',
-              isHome ? 'bg-black/14' : 'bg-[#0b0d12]/62'
-            )}
-          />
-        </div>
-
-        {/* Fixed-width floating sidebar overlay on Home: fades via opacity on run so central clock/computer shift = 0px */}
-        {isHome ? (
-          <div
-            className={cn(
-              'fixed inset-y-3 left-3 z-sidebar transition-opacity duration-200 ease-out',
-              sidebarFadeClass
-            )}
-          >
-            <WorkbenchSidebar />
+        {!isHome && (
+          <div className="pointer-events-none absolute inset-0 z-backdrop overflow-hidden bg-[#0e1015]">
+            <WallpaperCrossfade activeId={wallpaperId} customSrc={customSrc} blurred />
+            <div className="absolute inset-0 bg-[#0b0d12]/62 transition-colors duration-200 ease-out" />
           </div>
-        ) : (
+        )}
+
+        {!isHome && (
           <div className="relative z-sidebar h-full shrink-0 py-3 pl-3">
             <WorkbenchSidebar />
           </div>
         )}
 
-        {/* Main Workspace Stage — full-bleed on Home so tabletop & window span unbroken behind fading sidebar */}
         <main className="relative z-desk flex min-w-0 flex-1 flex-col overflow-hidden">
           {isHome ? (
-            <DeskScene
-              className="h-full w-full"
-              contentPaddingClass={sidebarCollapsed ? 'pl-[84px]' : 'pl-[240px]'}
-              centerClock={<FrostedFocusClock />}
-            />
+            <StudioDesk />
           ) : (
             <div className="glass-scroll h-full w-full overflow-y-auto p-4 md:p-6">
               <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col">
@@ -237,14 +230,14 @@ export function App() {
         <CommandPalette />
         <GlassBoardModal />
 
-        {/* Transient Smoked Glass Toasts anchored top-left of <main> — never overlaps top-right Ambient Mixer */}
+        {/* Transient Smoked Glass Toasts */}
         {toasts.length > 0 && (
           <div
             aria-live="polite"
             className="pointer-events-none fixed left-[256px] top-4 z-toast flex flex-col gap-2"
             style={
-              isHome && sidebarCollapsed
-                ? { left: '100px' }
+              isHome
+                ? { left: '50%', transform: 'translateX(-50%)', top: '12%' }
                 : undefined
             }
           >

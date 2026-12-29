@@ -1,3 +1,4 @@
+import type { Placement } from './studio';
 export type NavRoute =
   | 'home'
   | 'focus'
@@ -87,32 +88,18 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   },
 ];
 
-export type WindowFrameStyle = 'modern-black' | 'japanese-wood' | 'french-arch' | 'frameless';
-export type DeskSurfaceStyle = 'matte-charcoal' | 'walnut' | 'light-oak' | 'cream-stone' | 'matte-white';
-export type DeskMatStyle = 'wool-felt' | 'charcoal-leather' | 'none';
-export type ComputerStyle = 'studio-display' | 'silver-laptop' | 'retro-cream' | 'dual-monitor';
-export type CupStyle = 'clear-glass' | 'ceramic-tea' | 'matte-thermos' | 'iced-matcha';
-export type PenBoxStyle = 'frosted-acrylic' | 'wood-drawer' | 'canvas-pouch' | 'brushed-aluminum';
-export type DeskDecorType = 'lamp' | 'plant' | 'vinyl' | 'books' | 'cat' | 'candle';
-
-export interface DeskDecorItem {
-  id: string;
-  type: DeskDecorType;
-  enabled: boolean;
-  slot: number;
-  active?: boolean;
+export function resolveActiveWallpaperPreset(wallpaperId: string): WallpaperPreset {
+  return WALLPAPER_PRESETS.find((preset) => preset.id === wallpaperId) ?? WALLPAPER_PRESETS[0];
 }
 
 export interface FurnitureConfig {
+  studioLampOn: boolean;
+  studioCandleOn: boolean;
+  phoneOn: boolean;
+  placement: Placement;
+  clockFace: 'digits' | 'dials';
   wallpaperId: WallpaperId;
   customWallpaperDataUrl: string | null;
-  windowFrame: WindowFrameStyle;
-  deskSurface: DeskSurfaceStyle;
-  deskMatStyle: DeskMatStyle;
-  computerStyle: ComputerStyle;
-  cupStyle: CupStyle;
-  penBoxStyle: PenBoxStyle;
-  decorItems: DeskDecorItem[];
 }
 
 export type WorldClockStyle = 'analog' | 'flip' | 'pill';

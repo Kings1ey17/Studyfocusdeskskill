@@ -118,11 +118,17 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!paletteEnabled || event.defaultPrevented) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      const state = useWorkspaceStore.getState();
+      if (event.shiftKey) {
         event.preventDefault();
-        const cur = useWorkspaceStore.getState().commandPaletteOpen;
-        useWorkspaceStore.getState().setCommandPaletteOpen(!cur);
+        state.setCommandPaletteOpen(false);
+        state.setGlassBoardOpen(!state.glassBoardOpen);
+      } else if (paletteEnabled) {
+        event.preventDefault();
+        state.setGlassBoardOpen(false);
+        state.setCommandPaletteOpen(!state.commandPaletteOpen);
       }
     };
     window.addEventListener('keydown', onKeyDown);

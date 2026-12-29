@@ -52,7 +52,10 @@ export function WorldClocksRow({ isLampOn = true, className }: WorldClocksRowPro
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEditingId(null);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setEditingId(null);
+      }
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
