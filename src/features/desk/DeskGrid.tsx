@@ -3,12 +3,18 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BookOpen,
+  Cat,
   Check,
   Coffee,
+  Disc3,
+  Flame,
   Keyboard,
   LampDesk,
   Laptop,
+  Leaf,
   Mouse,
+  PenTool,
   RectangleHorizontal,
   Redo2,
   Speaker,
@@ -26,25 +32,34 @@ import {
   copies,
   kindOf,
   type Cell,
+  type DeskItem,
   type ItemId,
 } from '../../types/studio';
 import type { DeskEditor } from './useDeskEditor';
 import { itemBounds } from './studioProjection';
 import './deskGrid.css';
 
-const icons = {
+const icons: Record<DeskItem, React.ComponentType> = {
   laptop: Laptop,
   lamp: LampDesk,
   phone: RectangleHorizontal,
-  keyboard: Keyboard,
+  penbox: PenTool,
   speaker: Speaker,
   mouse: Mouse,
   cup: Coffee,
+  keyboard: Keyboard,
+  plant: Leaf,
+  books: BookOpen,
+  vinyl: Disc3,
+  cat: Cat,
+  candle: Flame,
 };
+
 function vertex(x: number, y: number) {
   const p = gridPoint(x, y);
   return (p.x * 1000).toFixed(2) + ' ' + (p.y * 625).toFixed(2);
 }
+
 function outline({ col: x, row: y }: Cell, w = 1, h = 1) {
   return (
     'M' +
@@ -58,7 +73,8 @@ function outline({ col: x, row: y }: Cell, w = 1, h = 1) {
     'Z'
   );
 }
-// One static mesh for all visible squares. No DOM hit test per cell.
+
+// One static mesh rendered beneath the 3D props so white grid lines never slice through objects.
 function mesh() {
   let path = '';
   for (let y = 0; y < ROWS; y++)
@@ -68,6 +84,15 @@ function mesh() {
   return path;
 }
 const grid = mesh();
+
+export function DeskMesh() {
+  return (
+    <svg className="grid-mesh-layer" viewBox="0 0 1000 625" aria-hidden="true">
+      <path className="tile-mesh" d={grid} />
+    </svg>
+  );
+}
+
 function Footprint({
   id,
   cell,
@@ -121,7 +146,6 @@ export function DeskGrid({ editor: e }: { editor: DeskEditor }) {
             <path d="M0 0V7" stroke="#fff" strokeOpacity=".54" strokeWidth="2" />
           </pattern>
         </defs>
-        <path className="tile-mesh" d={grid} />
         {e.order.map(
           (id) =>
             id !== preview?.id && (
@@ -216,11 +240,11 @@ export function DeskShelf({ editor: e }: { editor: DeskEditor }) {
           完成
         </button>
       </div>
-      <div className="shelf-list">
+      <div className="shelf-list glass-scroll">
         {kinds.map((kind) => {
           const options = copies(kind);
           const id =
-            options.find((id) => !draft[id]) ??
+            options.find((k) => !draft[k]) ??
             (selected && options.includes(selected) ? selected : kind);
           const { name, w, h } = sizeOf(id);
           const Icon = icons[kind];

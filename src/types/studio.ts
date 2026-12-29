@@ -6,15 +6,23 @@ export const UNIT = 0.03;
 const BACK = 0.34;
 const CAMERA = 0.985;
 const HEIGHT = 0.33;
+
 export const deskItems = {
   laptop: { name: '笔记本', w: 14, h: 9, height: 0.267 },
   lamp: { name: '氛围灯', w: 6, h: 6, height: 0.21 },
-  phone: { name: '横屏手机', w: 6, h: 3, height: 0.11 },
+  phone: { name: '双时区手机', w: 6, h: 3, height: 0.11 },
+  penbox: { name: '笔盒', w: 3, h: 3, height: 0.135 },
   speaker: { name: '音箱', w: 4, h: 4, height: 0.112 },
   mouse: { name: '鼠标', w: 3, h: 4, height: 0.027 },
   cup: { name: '陶瓷杯', w: 4, h: 3, height: 0.09 },
   keyboard: { name: '键盘', w: 11, h: 4, height: 0.014 },
+  plant: { name: '盆栽', w: 5, h: 5, height: 0.23 },
+  books: { name: '书叠', w: 6, h: 4, height: 0.068 },
+  vinyl: { name: '唱片机', w: 8, h: 7, height: 0.085 },
+  cat: { name: '小猫', w: 4, h: 3, height: 0.056 },
+  candle: { name: '蜡烛', w: 3, h: 3, height: 0.098 },
 };
+
 export type DeskItem = keyof typeof deskItems;
 export type ItemId = DeskItem | 'speaker2';
 export interface Cell {
@@ -26,7 +34,14 @@ export interface Point {
   y: number;
 }
 export type Placement = Partial<Record<ItemId, Cell>> & { laptop: Cell };
-export const initialPlacement = (): Placement => ({ laptop: { col: 13, row: 9 } });
+
+// Default home desk immediately showcases the dual-region StandBy phone and physical 3D pen box.
+export const initialPlacement = (): Placement => ({
+  laptop: { col: 13, row: 9 },
+  phone: { col: 6, row: 11 },
+  penbox: { col: 29, row: 11 },
+});
+
 export const kinds = Object.keys(deskItems) as DeskItem[];
 export const ids: ItemId[] = [...kinds, 'speaker2'];
 export const kindOf = (id: ItemId) => (id === 'speaker2' ? 'speaker' : id);
@@ -124,8 +139,7 @@ export function byDepth(layout: Placement) {
     .sort((a, b) => layout[a]!.row + sizeOf(a).h / 2 - (layout[b]!.row + sizeOf(b).h / 2));
 }
 
-// Version 5 persisted five names. Convert their old Blender coordinates once,
-// resolving any rounding conflicts in the nearest available space.
+// Convert legacy v5 five-slot names into perspective grid coordinates.
 const legacy: Record<string, Point> = {
   rearLeft: { x: -0.36, y: 0.145 },
   rearRight: { x: 0.36, y: 0.145 },
@@ -134,8 +148,8 @@ const legacy: Record<string, Point> = {
   center: { x: 0, y: -0.265 },
 };
 export function validPlacement(input: unknown): Placement {
-  let result = initialPlacement();
-  if (!input || typeof input !== 'object') return result;
+  let result: Placement = { laptop: { col: 13, row: 9 } };
+  if (!input || typeof input !== 'object') return initialPlacement();
   const saved = input as Record<string, unknown>;
   if (!('laptop' in saved)) {
     for (const [key, point] of Object.entries(legacy)) {

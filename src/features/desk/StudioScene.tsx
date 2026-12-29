@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { WallpaperPreset } from '../../types/workspace';
-import { resolveActiveWallpaperPreset } from './WindowBackdrop';
+import { resolveActiveWallpaperPreset, type WallpaperPreset } from '../../types/workspace';
 import { inferLighting } from './studioLight';
 
 interface Scene {
@@ -11,12 +10,33 @@ interface Scene {
   preset: WallpaperPreset['id'];
 }
 
-async function loadImage(src: string) {
-  const img = new Image();
-  img.fetchPriority = 'high';
-  img.src = src;
-  await img.decode();
-  return img;
+// Cache decoded image promises across wallpaper switches so revisiting a preset is instant.
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  const isDataUrl = src.startsWith('data:');
+  if (!isDataUrl) {
+    const hit = imageCache.get(src);
+    if (hit) return hit;
+  }
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.fetchPriority = 'high';
+    img.src = src;
+    img
+      .decode()
+      .then(() => resolve(img))
+      .catch((err) => {
+        if (!isDataUrl) imageCache.delete(src);
+        reject(err);
+      });
+  });
+  if (!isDataUrl) imageCache.set(src, promise);
+  return promise;
+}
+
+export function clearStudioImageCache() {
+  imageCache.clear();
 }
 
 // Only 64 downsampled pixels are analysed. Keep the original upload in local storage.
@@ -30,8 +50,7 @@ function matchPhoto(img: HTMLImageElement) {
   return inferLighting(ctx.getImageData(0, 0, 8, 8).data);
 }
 
-// The set of available angles is independent of the desk layout. Decode once
-// per window change so snapping across rows never reloads a scene.
+// Decode every angle sprite for a lighting rig once so dragging across cells never flickers.
 function studioImages(light: WallpaperPreset['id']) {
   const images = [
     `/studio/base-${light}.webp`,
@@ -39,9 +58,9 @@ function studioImages(light: WallpaperPreset['id']) {
     `/studio/center-keyboard-${light}.webp`,
   ];
   for (const side of ['Left', 'Right']) {
-    for (const kind of ['lamp', 'lampOff', 'speaker', 'phone'])
+    for (const kind of ['lamp', 'lampOff', 'speaker', 'phone', 'vinyl', 'plant', 'books'])
       images.push(`/studio/rear${side}-${kind}-${light}.webp`);
-    for (const kind of ['cup', 'mouse', 'speaker', 'phone'])
+    for (const kind of ['cup', 'mouse', 'speaker', 'phone', 'penbox', 'cat', 'candle', 'candleOff'])
       images.push(`/studio/front${side}-${kind}-${light}.webp`);
   }
   return images;
@@ -52,15 +71,16 @@ export function StudioScene({
 }: {
   children: (lighting: WallpaperPreset['id']) => ReactNode;
 }) {
-  const furniture = useWorkspaceStore((s) => s.furniture);
+  const wallpaperId = useWorkspaceStore((s) => s.furniture.wallpaperId);
+  const customWallpaperDataUrl = useWorkspaceStore((s) => s.furniture.customWallpaperDataUrl);
   const dim = useWorkspaceStore((s) =>
     s.timer.isRunning
       ? (s.focusModes.find((mode) => mode.id === s.timer.activeFocusModeId)?.dimWindowAmount ?? 0)
       : 0
   );
   const pushToast = useWorkspaceStore((s) => s.pushToast);
-  const preset = resolveActiveWallpaperPreset(furniture.wallpaperId);
-  const custom = furniture.wallpaperId === 'custom' ? furniture.customWallpaperDataUrl : null;
+  const preset = resolveActiveWallpaperPreset(wallpaperId);
+  const custom = wallpaperId === 'custom' ? customWallpaperDataUrl : null;
 
   const sceneId = useRef(0);
   const [frames, setFrames] = useState<Scene[]>([]);
@@ -84,7 +104,6 @@ export function StudioScene({
         photo,
         preset: lighting,
       };
-      // Only reveal a frame when its entire light rig is ready.
       setFrames(([old]) => (old ? [next, old] : [next]));
       setFailed(false);
       cleanup = window.setTimeout(() => setFrames([next]), 360);
@@ -92,7 +111,7 @@ export function StudioScene({
     showScene().catch(() => {
       if (stale) return;
       setFailed(true);
-      pushToast('场景图片加载失败，请切换窗景或使用自由搭配。', 'warning');
+      pushToast('场景图片加载失败，请切换其他窗景。', 'warning');
     });
     return () => {
       stale = true;

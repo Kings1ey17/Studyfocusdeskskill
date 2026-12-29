@@ -3,7 +3,6 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import {
   AudioLines,
-  Globe2,
   Ellipsis,
   ChevronLeft,
   ChevronRight,
@@ -20,14 +19,12 @@ import { WALLPAPER_PRESETS } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { ArrangeButton, StudioItems, LocalClock } from './StudioItems';
 import { center, project, type ItemId } from '../../types/studio';
-import { DeskGrid, DeskShelf } from './DeskGrid';
+import { DeskGrid, DeskMesh, DeskShelf } from './DeskGrid';
 import { useDeskEditor } from './useDeskEditor';
 import { notebookPose } from './studioProjection';
 import { FrostedFocusClock } from '../focus/FrostedFocusClock';
 import { WorkbenchSidebar } from '../sidebar/WorkbenchSidebar';
 import { StudioScene } from './StudioScene';
-import { PenBoxProp } from './PenBoxProp';
-import { WorldClocksRow } from './WorldClocksRow';
 import './studio.css';
 
 function Tool({ label, children, ...props }: ComponentProps<'button'> & { label: string }) {
@@ -95,7 +92,6 @@ export function StudioDesk() {
   const awake = useWorkspaceStore((s) => s.notebookAwake);
   const focus = useWorkspaceStore((s) => s.studioFocus);
   const power = useWorkspaceStore((s) => s.toggleNotebook);
-  const [phoneOn, setPhoneOn] = useState(true);
   const editor = useDeskEditor(placement);
   const draft = editor.active;
   const focal = notebookPose(placement.laptop).focus;
@@ -131,7 +127,7 @@ export function StudioDesk() {
   return (
     <section
       className="studio"
-      aria-label="窗边工作室"
+      aria-label="主页"
       data-running={running}
       data-zoom={zoom}
       data-editing={!!draft}
@@ -169,8 +165,12 @@ export function StudioDesk() {
             </Tool>
           </div>
           {eyeBreak && extensions['hydration-guard'] && (
-            <button className="studio-eye" onClick={() => resetEyeBreak()}>
-              <Eye size={16} />
+            <button
+              type="button"
+              className="studio-eye lg-surface lg-clear"
+              onClick={() => resetEyeBreak()}
+            >
+              <Eye size={15} className="text-sky-200" />
               远眺 20 秒
             </button>
           )}
@@ -217,24 +217,32 @@ export function StudioDesk() {
                     <Power />
                     {powerLabel}
                   </Dialog.Close>
-                  <Dialog.Close className="zoom-tool" onClick={() => setZoom(!zoom)}>
+                  <Dialog.Close
+                    className="zoom-tool"
+                    onClick={() => {
+                      setPan(0);
+                      setZoom((z) => !z);
+                    }}
+                  >
                     {zoom ? <ZoomOut /> : <ZoomIn />}
                     {zoom ? '返回全景' : '靠近笔记本'}
                   </Dialog.Close>
-                  {extensions['world-clocks'] && (
-                    <>
-                      <div className="flex gap-2 pl-3 pt-3 pb-2 text-xs text-white/70">
-                        <Globe2 size={15} />
-                        世界时钟
-                      </div>
-                      <WorldClocksRow className="studio-clocks" />
-                    </>
-                  )}
                 </Dialog.Content>
               </Dialog.Portal>
             </Dialog.Root>
           </div>
         </header>
+      )}
+      {!draft && zoom && (
+        <button
+          type="button"
+          className="zoom-exit lg-surface lg-clear"
+          onClick={() => setZoom(false)}
+          aria-label="返回全景"
+        >
+          <ZoomOut size={15} />
+          返回全景
+        </button>
       )}
       {!draft && (
         <div className="desk-pan">
@@ -261,46 +269,46 @@ export function StudioDesk() {
       <div className="studio-stage" ref={editor.stage}>
         <StudioScene>
           {(lighting) => (
-            <StudioItems
-              layout={editor.scene}
-              lighting={lighting}
-              moving={editor.preview?.id}
-              editing={draft}
-              zoom={zoom}
-              phoneOn={phoneOn}
-              togglePhone={() => setPhoneOn((on) => !on)}
-              controls={
-                <>
-                  <Target
-                    className="obj-keyboard"
-                    label={awake ? '键盘 · GlassBoard' : '键盘唤醒'}
-                    onClick={() => (awake ? board(true) : power())}
-                  />
-                  <Target
-                    className="obj-power"
-                    label={awake ? '电源键 · 熄屏' : '电源键 · 唤醒'}
-                    onClick={power}
-                  />
-                  {extensions['pen-box-studio'] && <PenBoxProp studio />}
-                </>
-              }
-              monitor={
-                <div className="studio-monitor" data-awake={awake} data-focus={focus && !draft}>
-                  {!awake ? (
-                    <button
-                      type="button"
-                      className="screen-wake"
-                      onClick={power}
-                      aria-label="点亮屏幕"
+            <>
+              {draft && <DeskMesh />}
+              <StudioItems
+                layout={editor.scene}
+                lighting={lighting}
+                moving={editor.preview?.id}
+                editing={draft}
+                zoom={zoom}
+                controls={
+                  <>
+                    <Target
+                      className="obj-keyboard"
+                      label={awake ? '键盘 · GlassBoard' : '键盘唤醒'}
+                      onClick={() => (awake ? board(true) : power())}
                     />
-                  ) : focus && !draft ? (
-                    <FrostedFocusClock studio />
-                  ) : (
-                    <LocalClock />
-                  )}
-                </div>
-              }
-            />
+                    <Target
+                      className="obj-power"
+                      label={awake ? '电源键 · 熄屏' : '电源键 · 唤醒'}
+                      onClick={power}
+                    />
+                  </>
+                }
+                monitor={
+                  <div className="studio-monitor" data-awake={awake} data-focus={focus}>
+                    {!awake ? (
+                      <button
+                        type="button"
+                        className="screen-wake"
+                        onClick={power}
+                        aria-label="点亮屏幕"
+                      />
+                    ) : focus ? (
+                      <FrostedFocusClock />
+                    ) : (
+                      <LocalClock />
+                    )}
+                  </div>
+                }
+              />
+            </>
           )}
         </StudioScene>
         {draft && <DeskGrid editor={editor} />}

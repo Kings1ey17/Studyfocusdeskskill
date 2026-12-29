@@ -33,6 +33,7 @@ interface Preview {
   id: ItemId;
   cell: Cell;
 }
+
 const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -133,8 +134,6 @@ export function useDeskEditor(layout: Placement) {
   function candidate(e: PointerEvent, id: ItemId, offset = { x: 0, y: 0 }): Preview {
     const p = position(e);
     const cell = snap(id, { x: p.x + offset.x, y: p.y + offset.y });
-    // Keep invalid previews near the edge while the pointer is off the table.
-    // Leave one cell of overhang so an out-of-bounds drop can never succeed.
     const { w, h } = sizeOf(id);
     return { id, cell: { col: clamp(cell.col, COLS - w), row: clamp(cell.row, ROWS - h) } };
   }
@@ -147,7 +146,11 @@ export function useDeskEditor(layout: Placement) {
       clear();
       return;
     }
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointers that cannot be captured.
+    }
     const anchor = !shelf && !placing && draft[target];
     const base = anchor ? project(center(target, anchor)) : p;
     gesture.current = {
@@ -189,35 +192,45 @@ export function useDeskEditor(layout: Placement) {
     const drag = gesture.current;
     if (!drag || drag.pointer !== e.pointerId) return;
     gesture.current = null;
-    if (drag.dragged || drag.placing) drop(candidate(e, drag.id, drag.offset));
-    else if (drag.shelf) pick(drag.id);
-    else clear(drag.id);
+    if (drag.dragged || drag.placing) {
+      const target = preview && preview.id === drag.id ? preview : candidate(e, drag.id, drag.offset);
+      drop(target);
+    } else if (drag.shelf) {
+      pick(drag.id);
+    } else {
+      clear(drag.id);
+    }
   }
+
+  // Keep latest handlers in a ref so window listeners bind once per arrange session.
+  const handlersRef = useRef({ carried, preview, selected, clear, close, step, remove, drop, nudge });
+  handlersRef.current = { carried, preview, selected, clear, close, step, remove, drop, nudge };
 
   useEffect(() => {
     if (!active) return;
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing) return;
+      const h = handlersRef.current;
       const dir = directions[e.key];
       if (e.key === 'Escape') {
-        if (gesture.current || carried || preview || selected) clear();
-        else close(false);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1);
-      else if ((e.key === 'Backspace' || e.key === 'Delete') && selected) remove();
-      else if (e.key === 'Enter' && preview) drop(preview);
-      else if (dir && selected) nudge(dir[0], dir[1]);
+        if (gesture.current || h.carried || h.preview || h.selected) h.clear();
+        else h.close(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') h.step(e.shiftKey ? 1 : -1);
+      else if ((e.key === 'Backspace' || e.key === 'Delete') && h.selected) h.remove();
+      else if (e.key === 'Enter' && h.preview) h.drop(h.preview);
+      else if (dir && h.selected) h.nudge(dir[0], dir[1]);
       else return;
       e.preventDefault();
       e.stopPropagation();
     }
-    const cancel = () => clear();
+    const cancel = () => handlersRef.current.clear();
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('blur', cancel);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('blur', cancel);
     };
-  });
+  }, [active]);
 
   return {
     stage,

@@ -43,6 +43,7 @@ export function tabletopShift(dx: number, dy: number, height = 0.012): CSSProper
   const distance = 0.33 - height;
   return { transform: `matrix3d(1,0,0,0,${dx / distance},1,${-dy / distance},0,0,0,1,0,0,0,0,1)` };
 }
+
 export function notebookPose(cell: Cell) {
   const { x, y } = center('laptop', cell);
   const dy = y + 0.065;
@@ -53,23 +54,38 @@ export function notebookPose(cell: Cell) {
   };
 }
 
-// These are render angles and crop rectangles from render.py, independent
-// of occupancy. Any angle sample can be reprojected to any valid cell.
+const REAR_ONLY = new Set(['lamp', 'vinyl', 'plant', 'books']);
+const BOTH_SLOTS = new Set(['speaker', 'phone']);
+
+// These render angles and crop rectangles match tools/studio/render.py exactly.
 export function sprite(
   item: Exclude<DeskItem, 'laptop' | 'keyboard'>,
   point: Point,
   lighting: Lighting,
-  lamp: boolean
+  lampOn: boolean,
+  candleOn = true
 ) {
-  const rear = item === 'lamp' || ((item === 'speaker' || item === 'phone') && point.y > 0);
+  const rear = REAR_ONLY.has(item) || (BOTH_SLOTS.has(item) && point.y > 0);
   const left = point.x < 0;
   const angle = (rear ? 'rear' : 'front') + (left ? 'Left' : 'Right');
-  const kind = item === 'lamp' && !lamp ? 'lampOff' : item;
+  const kind =
+    item === 'lamp' && !lampOn ? 'lampOff' : item === 'candle' && !candleOn ? 'candleOff' : item;
   const refX = (left ? -1 : 1) * (rear ? 0.36 : 0.29);
   const depth = 0.985 + point.y;
   const k = (rear ? 1.13 : 0.856) / depth;
   const cropX = rear ? (left ? 0.04 : 0.7) : left ? 0.005 : 0.701;
-  const cropY = item === 'lamp' ? 0.265 : rear ? 0.435 : 0.515;
+  const cropY =
+    item === 'plant'
+      ? rear
+        ? 0.18
+        : 0.2
+      : item === 'penbox'
+        ? 0.42
+        : item === 'lamp'
+          ? 0.265
+          : rear
+            ? 0.435
+            : 0.515;
   return {
     src: `/studio/${angle}-${kind}-${lighting}.webp`,
     style: rect(

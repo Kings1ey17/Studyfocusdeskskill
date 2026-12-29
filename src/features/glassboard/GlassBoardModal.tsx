@@ -40,7 +40,6 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string }> = [
  * 1-click Study Workspaces, and a live bottom-right global glass opacity slider.
  */
 export function GlassBoardModal() {
-  const studio = useWorkspaceStore((s) => s.furniture.layout === 'studio');
   const focus = useWorkspaceStore((s) => s.studioFocus);
   const running = useWorkspaceStore((s) => s.timer.isRunning);
   const setFocus = useWorkspaceStore((s) => s.setStudioFocus);
@@ -269,7 +268,7 @@ export function GlassBoardModal() {
               </Dialog.Close>
             </div>
 
-            {studio && !q && (
+            {!q && (
               <div className="mx-6 mb-4 flex shrink-0 items-center justify-between gap-2 border-b border-white/10 pb-4 text-sm text-white">
                 <span className="hidden sm:inline">笔记本屏幕</span>
                 {running && <span className="text-xs text-white/75">切回时钟会暂停计时</span>}

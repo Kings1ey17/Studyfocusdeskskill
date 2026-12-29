@@ -16,7 +16,7 @@ import {
 } from '../types/studio';
 import { inferLighting } from '../features/desk/studioLight';
 import { StudioItems } from '../features/desk/StudioItems';
-import { StudioScene } from '../features/desk/StudioScene';
+import { StudioScene, clearStudioImageCache } from '../features/desk/StudioScene';
 import { DialClock } from '../features/focus/DialClock';
 import { launchWorkspace } from '../features/glassboard/launchWorkspace';
 import { GlassBoardModal } from '../features/glassboard/GlassBoardModal';
@@ -24,6 +24,7 @@ import { useWorkspaceStore as store } from '../store/useWorkspaceStore';
 import { desktopBridge } from '../platform/desktopBridge';
 
 beforeEach(() => {
+  clearStudioImageCache();
   store.getState().resetAllData();
 });
 
@@ -60,14 +61,12 @@ describe('studio composition', () => {
       <StudioScene>
         {(light) => (
           <StudioItems
-            layout={{ ...initialPlacement(), lamp: { col: 5, row: 4 } }}
+            layout={{ laptop: { col: 13, row: 9 }, lamp: { col: 5, row: 4 } }}
             lighting={light}
             editing={false}
             zoom={false}
             monitor={null}
             controls={null}
-            phoneOn
-            togglePhone={() => {}}
           />
         )}
       </StudioScene>
@@ -101,53 +100,44 @@ describe('studio composition', () => {
     );
   });
 
-  it('migrates v3 furniture and respects intentionally empty workspaces', () => {
+  it('migrates legacy furniture into the unified home desk and respects empty workspaces', () => {
     const migrate = store.persist.getOptions().migrate!;
     const state = migrate(
       {
-        furniture: { deskSurface: 'walnut', wallpaperId: 'kyoto_rain' },
+        furniture: { deskSurface: 'walnut', wallpaperId: 'kyoto_rain', layout: 'free', studioView: 'side' },
         workspaces: [],
       },
       3
     );
     expect(state).toMatchObject({
       furniture: {
-        layout: 'studio',
         placement: initialPlacement(),
         studioLampOn: true,
+        studioCandleOn: true,
+        phoneOn: true,
         clockFace: 'digits',
-        deskSurface: 'walnut',
         wallpaperId: 'kyoto_rain',
       },
       workspaces: [],
     });
+    expect(state).not.toHaveProperty('furniture.studioView');
+    expect(state).not.toHaveProperty('furniture.layout');
+    expect(state).not.toHaveProperty('furniture.deskSurface');
   });
 
-  it('retires the side camera but keeps the previous saved free layout and wallpaper', () => {
-    const migrated = store.persist.getOptions().migrate!(
-      { furniture: { layout: 'free', wallpaperId: 'nordic_snow', studioView: 'side' } },
-      4
-    );
-    expect(migrated).toMatchObject({
-      furniture: { layout: 'free', wallpaperId: 'nordic_snow', placement: initialPlacement() },
-    });
-    expect(migrated).not.toHaveProperty('furniture.studioView');
-  });
-
-  it('keeps user preferences and timer when changing objects, layout and clock face', () => {
+  it('keeps user preferences and timer when changing objects, toggles and clock face', () => {
     const state = store.getState();
     state.startTimer();
     state.tickTimerSecond(7);
     const before = store.getState().timer;
-    state.setDeskLayout('free');
-    state.setDeskSurface('walnut');
-    state.setDeskLayout('studio');
     state.setPlacement({
       ...initialPlacement(),
       lamp: { col: 26, row: 1 },
       phone: { col: 7, row: 13 },
     });
     state.toggleStudioLamp();
+    state.toggleStudioCandle();
+    state.togglePhoneDisplay();
     state.toggleClockFace();
     expect(store.getState().timer).toEqual(before);
     const json = state.exportBackupJson();
@@ -156,8 +146,9 @@ describe('studio composition', () => {
     expect(store.getState().furniture).toMatchObject({
       placement: { ...initialPlacement(), lamp: { col: 26, row: 1 }, phone: { col: 7, row: 13 } },
       studioLampOn: false,
+      studioCandleOn: false,
+      phoneOn: false,
       clockFace: 'dials',
-      deskSurface: 'walnut',
     });
   });
 
@@ -198,7 +189,7 @@ describe('studio composition', () => {
     }
   });
   it('allows contact along a shared edge, blocks a single shared cell and keeps invalid drops atomic', () => {
-    const start = initialPlacement();
+    const start = { laptop: { col: 13, row: 9 } };
     const added = placeItem(start, 'phone', { col: 7, row: 10 });
     expect(added.phone).toEqual({ col: 7, row: 10 });
     expect(placementBlocker(added, 'phone', { col: 8, row: 10 })).toBe('laptop');
@@ -215,14 +206,14 @@ describe('studio composition', () => {
     ).toEqual(added);
   });
   it('changes the stacking order when a laptop crosses a speaker', () => {
-    const layout = placeItem(initialPlacement(), 'speaker', { col: 10, row: 5 });
+    const layout = placeItem({ laptop: { col: 13, row: 9 } }, 'speaker', { col: 10, row: 5 });
     expect(byDepth(layout)).toEqual(['speaker', 'laptop']);
     expect(byDepth(placeItem(layout, 'laptop', { col: 15, row: 0 }))).toEqual(['laptop', 'speaker']);
   });
 
   it('selects an occluded accessory from its red cells and keeps the front controls separate', () => {
     const cell = { col: 17, row: 4 };
-    const layout = placeItem(initialPlacement(), 'phone', cell);
+    const layout = placeItem({ laptop: { col: 13, row: 9 } }, 'phone', cell);
     expect(byDepth(layout)).toEqual(['phone', 'laptop']);
     expect(footprintAt(layout, project(center('phone', cell)))).toBe('phone');
     expect(footprintAt(layout, project(center('laptop', layout.laptop)))).toBe('laptop');

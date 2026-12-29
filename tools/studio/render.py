@@ -22,9 +22,11 @@ r.image_settings.file_format = "WEBP"
 r.image_settings.quality = 96
 r.image_settings.color_mode = "RGBA"
 r.threads_mode = "FIXED"
-r.threads = 2
+r.threads = int(os.getenv("THREADS", 4))
 s.cycles.samples = int(os.getenv("SPP", 8))
-s.cycles.use_denoising = True
+s.cycles.use_adaptive_sampling = True
+s.cycles.adaptive_threshold = float(os.getenv("NOISE_THRESHOLD", 0.02))
+s.cycles.use_denoising = os.getenv("NO_DENOISE", "0") != "1"
 s.cycles.max_bounces = 7
 s.cycles.diffuse_bounces = 2
 s.cycles.glossy_bounces = 3
@@ -634,6 +636,216 @@ def keyboard():
     keys(y, 0.0106, 0.298, 0.107)
 
 
+def walnut_mat():
+    return mat("Walnut Prop", "7a4f34", 0.36, 0.0, 0.10, 360)
+
+
+def penbox(x, y):
+    wood = walnut_mat()
+    lining = mat("Felt Interior", "201c1a", 0.88)
+    sage_pen = mat("Sage Lacquer", "6f8b75", 0.28, 0.12)
+    w, d, h, t = 0.074, 0.066, 0.088, 0.0065
+    block((x, y, 0.0045), (w + 0.001, d + 0.001, 0.009), brass, 0.0012)
+    block((x, y, 0.0095), (w - 0.002, d - 0.002, 0.005), lining, 0.0005)
+    for sy in (-1, 1):
+        block((x, y + sy * (d - t) * 0.5, h * 0.5 + 0.004), (w, t, h - 0.008), wood, 0.0016)
+    for sx in (-1, 1):
+        block((x + sx * (w - t) * 0.5, y, h * 0.5 + 0.004), (t, d - t * 2, h - 0.008), wood, 0.0016)
+    for sy in (-1, 1):
+        block((x, y + sy * (d - 0.004) * 0.5, h + 0.0005), (w + 0.0006, 0.0045, 0.0026), brass, 0.0006)
+    for sx in (-1, 1):
+        block((x + sx * (w - 0.004) * 0.5, y, h + 0.0005), (0.0045, d - 0.006, 0.0026), brass, 0.0006)
+    block((x, y, 0.044), (0.003, d - t * 2.1, 0.068), brass, 0.0006)
+    lean = -1 if x < 0 else 1
+    # Fountain pen, ivory mechanical pencil, sage lacquer pen
+    rod((x - 0.015, y - 0.005, 0.018), (x - 0.015 - 0.012 * lean, y + 0.008, 0.132), 0.0047, black)
+    rod((x - 0.015 - 0.010 * lean, y + 0.006, 0.116), (x - 0.015 - 0.012 * lean, y + 0.008, 0.133), 0.0050, chrome)
+    rod((x + 0.003, y + 0.006, 0.018), (x + 0.003 + 0.009 * lean, y + 0.011, 0.125), 0.0039, ceramic)
+    rod((x + 0.003 + 0.0075 * lean, y + 0.010, 0.112), (x + 0.003 + 0.009 * lean, y + 0.011, 0.126), 0.0042, brass)
+    rod((x + 0.017, y - 0.008, 0.018), (x + 0.017 + 0.014 * lean, y - 0.012, 0.118), 0.0042, sage_pen)
+    rod((x + 0.017 + 0.012 * lean, y - 0.011, 0.107), (x + 0.017 + 0.014 * lean, y - 0.012, 0.119), 0.0044, alloy)
+
+
+def leaf_blade(origin, target, width, length, m, roll=0):
+    v = []
+    segs = 10
+    for i in range(segs + 1):
+        t = i / segs
+        # Broad heart-like alocasia silhouette tapering to a graceful drip tip
+        w = width * (sin(pi * (t ** 0.58)) ** 0.85) * (1 - 0.12 * t)
+        arch_z = sin(pi * t) * 0.008 - (t ** 2.2) * 0.016
+        y = t * length
+        v.extend([(-w, y, arch_z + 0.003), (0, y, arch_z - 0.0025), (w, y, arch_z + 0.003)])
+    f = []
+    for i in range(segs):
+        a = i * 3
+        f.append((a, a + 1, a + 4, a + 3))
+        f.append((a + 1, a + 2, a + 5, a + 4))
+    o = mesh("Leaf", v, f, origin, m)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    solid = o.modifiers.new("Thickness", "SOLIDIFY")
+    solid.thickness = 0.0018
+    direction = Vector(target) - Vector(origin)
+    o.rotation_euler = direction.to_track_quat("Y", "Z").to_euler()
+    o.rotation_euler.rotate_axis("Y", roll)
+    return o
+
+
+def plant(x, y):
+    pot_mat = mat("Stoneware Pot", "dbd3c7", 0.50, 0.02, 0.10, 420)
+    soil = mat("Soil", "2a2019", 0.94, 0, 0.45, 480)
+    stem_mat = mat("Plant Stem", "3c5a37", 0.52)
+    leaf_mat = mat("Alocasia Leaf", "32593a", 0.30, 0.04, 0.06, 300)
+    lathe(
+        (x, y, 0),
+        [(0.046, 0.0005), (0.056, 0.004), (0.060, 0.013), (0.057, 0.014), (0.053, 0.006), (0.044, 0.004)],
+        pot_mat,
+        72,
+    )
+    rib = [(0.039, 0.006), (0.043, 0.012)]
+    for j in range(16):
+        z = 0.017 + j * 0.0052
+        a = 0.044 + 0.015 * sin(pi * (j / 22))
+        rib.append((a, z))
+        rib.append((a + 0.0007, z + 0.0016))
+    rib.extend([(0.054, 0.100), (0.053, 0.103), (0.048, 0.103), (0.046, 0.092)])
+    lathe((x, y, 0), rib, pot_mat, 80)
+    cyl((x, y, 0.090), 0.047, 0.008, soil, 0.003)
+    turn = 1 if x < 0 else -1
+    # Aim leaves gently outward and upward toward the viewer so green faces catch light
+    stems = [
+        ((x, y, 0.090), (x - 0.020 * turn, y - 0.010, 0.158), (x - 0.060 * turn, y - 0.050, 0.184), 0.031, 0.064, 0.10),
+        ((x, y, 0.090), (x + 0.020 * turn, y - 0.006, 0.172), (x + 0.055 * turn, y - 0.045, 0.205), 0.033, 0.068, -0.14),
+        ((x, y, 0.090), (x + 0.002, y + 0.012, 0.190), (x + 0.008 * turn, y - 0.028, 0.236), 0.032, 0.066, 0.04),
+        ((x, y, 0.090), (x - 0.028 * turn, y + 0.006, 0.140), (x - 0.068 * turn, y - 0.022, 0.158), 0.027, 0.055, -0.20),
+        ((x, y, 0.090), (x + 0.026 * turn, y - 0.016, 0.136), (x + 0.058 * turn, y - 0.056, 0.144), 0.026, 0.052, 0.16),
+    ]
+    for base, tip, aim, lw, ll, roll in stems:
+        rod(base, tip, 0.0026, stem_mat)
+        leaf_blade(tip, aim, lw, ll, leaf_mat, roll)
+
+
+def book(loc, size, cover_hex, ang):
+    cover = mat("Linen " + cover_hex, cover_hex, 0.78, 0, 0.16, 620)
+    pages = mat("Paper Block", "ebe5d8", 0.72, 0, 0.08, 700)
+    w, d, h = size
+    block((loc[0], loc[1], loc[2] - h * 0.44), (w, d, h * 0.12), cover, 0.0011, ang)
+    block((loc[0], loc[1], loc[2]), (w - 0.006, d - 0.004, h * 0.78), pages, 0.0005, ang)
+    block((loc[0], loc[1], loc[2] + h * 0.44), (w, d, h * 0.12), cover, 0.0011, ang)
+    dx, dy = -sin(ang) * (-d * 0.49), cos(ang) * (-d * 0.49)
+    block((loc[0] + dx, loc[1] + dy, loc[2]), (w, 0.0055, h), cover, 0.0018, ang)
+    block((loc[0] + dx, loc[1] + dy - cos(ang) * 0.0028, loc[2]), (0.016, 0.0012, h * 0.72), brass, 0.0004, ang)
+
+
+def books(x, y):
+    yaw = 0.07 if x < 0 else -0.07
+    book((x, y, 0.013), (0.172, 0.120, 0.026), "333d4a", yaw)
+    book((x + 0.006 * (-1 if x < 0 else 1), y - 0.003, 0.036), (0.158, 0.112, 0.020), "cbc2b2", -yaw * 0.7)
+    book((x - 0.004 * (-1 if x < 0 else 1), y + 0.002, 0.055), (0.146, 0.104, 0.018), "49564e", yaw * 1.15)
+
+
+def vinyl(x, y):
+    wood = walnut_mat()
+    record_mat = mat("Vinyl Grooves", "0f1114", 0.14, 0.12, 0.05, 900)
+    label_mat = mat("Record Label", "7c8e7d", 0.48)
+    led = mat("Power LED", "ffd9a0", 0.25, emission=3.5)
+    for fx in (-0.088, 0.088):
+        for fy in (-0.072, 0.072):
+            cyl((x + fx, y + fy, 0.0035), 0.012, 0.007, rubber, 0.001)
+    slab((x, y, 0.022), 0.218, 0.186, 0.030, 0.010, wood, 0.0022)
+    slab((x, y, 0.0385), 0.210, 0.178, 0.005, 0.008, al, 0.0011)
+    px, py = x - 0.022, y + 0.002
+    cyl((px, py, 0.044), 0.076, 0.007, black, 0.0012, n=72)
+    cyl((px, py, 0.0485), 0.074, 0.0022, record_mat, 0.0005, n=80)
+    cyl((px, py, 0.0499), 0.025, 0.0007, label_mat, 0.0002, n=56)
+    cyl((px, py, 0.054), 0.0026, 0.010, brass, 0.0005, n=24)
+    ax, ay = x + 0.078, y + 0.052
+    cyl((ax, ay, 0.046), 0.017, 0.013, black, 0.0015)
+    cyl((ax, ay, 0.056), 0.009, 0.011, chrome, 0.001)
+    rod((ax + 0.004, ay + 0.014, 0.058), (x + 0.042, y - 0.038, 0.054), 0.0022, chrome)
+    cyl((ax + 0.006, ay + 0.018, 0.058), 0.0075, 0.012, alloy, 0.001, "Y")
+    block((x + 0.040, y - 0.044, 0.052), (0.011, 0.022, 0.006), black, 0.0012, -0.52)
+    cyl((x + 0.080, y - 0.060, 0.046), 0.0095, 0.010, alloy, 0.0012)
+    cyl((x + 0.060, y - 0.062, 0.0415), 0.0023, 0.0012, led, 0.0004)
+
+
+def cat(x, y):
+    bisque = mat("Matte Bisque Cat", "ece6dc", 0.54, 0.02, 0.03, 480)
+    clay = mat("Nose Clay", "c4a393", 0.45)
+    turn = 1 if x < 0 else -1
+    # Curled body lying flush on desk
+    body = ellipsoid((x, y, 0.019), (0.046, 0.033, 0.020), bisque)
+    body.rotation_euler.z = 0.12 * turn
+    # Soft tucked head resting closer to shoulder
+    hx, hy = x + 0.028 * turn, y - 0.012
+    ellipsoid((hx, hy, 0.026), (0.021, 0.020, 0.018), bisque)
+    # Minimalist sleeping face details facing front
+    ellipsoid((hx + 0.004 * turn, hy - 0.0195, 0.024), (0.0026, 0.0018, 0.0018), clay)
+    for ex in (-0.0065, 0.0075):
+        rod(
+            (hx + (ex - 0.0025) * turn, hy - 0.0182, 0.0285),
+            (hx + (ex + 0.0025) * turn, hy - 0.0185, 0.0272),
+            0.0009,
+            ink,
+        )
+    # Two soft triangular ceramic ears
+    for ex, ey, rz in [(-0.009, -0.003, 0.22), (0.009, 0.004, -0.22)]:
+        ear = lathe(
+            (hx + ex * turn, hy + ey, 0.038),
+            [(0.0072, 0.0), (0.0056, 0.0075), (0.0025, 0.0135), (0.0007, 0.0155)],
+            bisque,
+            28,
+        )
+        ear.rotation_euler.y = 0.28 * (-1 if ex < 0 else 1) * turn
+        ear.rotation_euler.x = -0.14
+        ear.rotation_euler.z = rz
+    # Gently tapered wrapped ceramic tail
+    tail_pts = [
+        ((x - 0.037 * turn, y - 0.002, 0.009), 0.0075),
+        ((x - 0.033 * turn, y - 0.022, 0.0085), 0.0070),
+        ((x - 0.013 * turn, y - 0.030, 0.0075), 0.0062),
+        ((x + 0.012 * turn, y - 0.027, 0.0065), 0.0048),
+    ]
+    for (a, ra), (c, rc) in zip(tail_pts, tail_pts[1:]):
+        rod(a, c, (ra + rc) * 0.5, bisque)
+        ellipsoid(a, (ra, ra, ra * 0.85), bisque)
+    ellipsoid(tail_pts[-1][0], (0.0050, 0.0050, 0.0042), bisque)
+
+
+def candle(x, y, lit):
+    amber = mat("Amber Vessel", "82481f", 0.12, 0.05)
+    amber_nt = amber.node_tree.nodes.get("Principled BSDF").inputs
+    amber_nt["Transmission Weight"].default_value = 0.58
+    amber_nt["Coat Weight"].default_value = 0.7
+    wax = mat("Soy Wax", "f5e7ca" if lit else "e5decb", 0.40, emission=0.85 if lit else 0)
+    lathe(
+        (x, y, 0),
+        [
+            (0.031, 0.001),
+            (0.034, 0.003),
+            (0.036, 0.014),
+            (0.036, 0.080),
+            (0.035, 0.082),
+            (0.031, 0.082),
+            (0.030, 0.014),
+        ],
+        amber,
+        72,
+    )
+    cyl((x, y, 0.062), 0.0305, 0.012, wax, 0.002)
+    rod((x, y, 0.067), (x, y, 0.075), 0.0011, black)
+    if lit:
+        flame_mat = mat("Flame", "ffc45e", 0.08, emission=13.0)
+        lathe(
+            (x, y, 0.073),
+            [(0.0008, 0.0), (0.0052, 0.006), (0.0046, 0.013), (0.0021, 0.020), (0.0004, 0.024)],
+            flame_mat,
+            24,
+        )
+        light("CandleLight", (x, y, 0.095), (x, y, 0), 0.85, "ffaa44", 0.035, 0.035)
+
+
 # Angle samples share the original camera. Crop bounds use top-left origin.
 def accessory(slot, kind):
     left = slot.endswith("Left")
@@ -645,10 +857,29 @@ def accessory(slot, kind):
         return 0.24, 0.76, 0.76, 1
     if kind.startswith("lamp"):
         lamp(x, y, kind == "lamp")
+    elif kind.startswith("candle"):
+        candle(x, y, kind == "candle")
     else:
-        {"cup": cup, "speaker": speaker, "mouse": mouse, "phone": phone}[kind](x, y)
+        {
+            "cup": cup,
+            "speaker": speaker,
+            "mouse": mouse,
+            "phone": phone,
+            "penbox": penbox,
+            "plant": plant,
+            "books": books,
+            "vinyl": vinyl,
+            "cat": cat,
+        }[kind](x, y)
     a, c = (0.04, 0.3) if rear else (0.005, 0.299)
-    top = (0.265 if kind.startswith("lamp") else 0.435) if rear else 0.515
+    if kind == "plant":
+        top = 0.18 if rear else 0.20
+    elif kind == "penbox":
+        top = 0.42
+    elif kind.startswith("lamp"):
+        top = 0.265
+    else:
+        top = 0.435 if rear else 0.515
     if not left:
         a, c = 1 - c, 1 - a
     return a, top, c, 0.75 if rear else 0.925
@@ -676,16 +907,21 @@ elif os.getenv("PROPS"):
     r.use_border = True
     r.use_crop_to_border = True
 if blend or os.getenv("PROPS"):
+    wanted = set(os.getenv("PROPS", "").split(","))
     for slot in os.getenv(
         "SLOTS", "rearLeft,rearRight,frontLeft,frontRight,center"
     ).split(","):
         choices = (
-            "lamp,lampOff,phone,speaker"
+            "lamp,lampOff,phone,speaker,vinyl,plant,books"
             if slot.startswith("rear")
-            else ("keyboard" if slot == "center" else "phone,speaker,mouse,cup")
+            else (
+                "keyboard"
+                if slot == "center"
+                else "phone,speaker,mouse,cup,penbox,cat,candle,candleOff"
+            )
         )
         for kind in choices.split(","):
-            if not blend and os.getenv("PROPS") not in ["all", kind]:
+            if not blend and "all" not in wanted and kind not in wanted:
                 continue
             baseline = set(s.objects)
             a, top, c, bottom = accessory(slot, kind)

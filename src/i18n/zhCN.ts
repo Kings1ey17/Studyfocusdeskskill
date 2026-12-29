@@ -2,7 +2,7 @@ export const zhCN = {
   appName: 'Studyfocusdeskskill',
   appTagline: '烟色磨砂玻璃 · 沉浸式学习书桌',
   nav: {
-    home: '首页书桌',
+    home: '主页',
     focus: '专注模式',
     calendar: '日历与提醒',
     penbox: '笔盒工作室',
@@ -165,7 +165,7 @@ export const zhCN = {
     hydrationSound: '饮水提示轻音效',
     hydrationTest: '立即试看水杯动效',
     eyeCare: '开启 20-20-20 护眼提醒',
-    worldClocksTitle: '桌上 3 枚世界时钟',
+    worldClocksTitle: '世界时钟（前两项同步至双时区手机）',
     cityLabel: '城市名称',
     timeZoneLabel: 'IANA 时区',
     clockStyleLabel: '外观样式',

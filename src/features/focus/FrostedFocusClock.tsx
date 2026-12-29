@@ -24,19 +24,8 @@ import { FocusModeIcon } from './focusMeta';
 
 const PHASE_OPTIONS: TimerPhase[] = ['focus', 'shortBreak', 'longBreak'];
 
-// Both layouts share the same timer state, task picker and controls.
-function ClockSurface({ studio, children }: { studio: boolean; children: React.ReactNode }) {
-  if (studio) return <div className="panel-clock">{children}</div>;
-  return (
-    <LiquidGlassSurface
-      variant="frosted"
-      refractionLens
-      refractionEdge
-      className="relative flex w-full flex-col items-center rounded-[32px] px-7 pb-6 pt-5 [@media(max-height:800px)]:pb-5 [@media(max-height:800px)]:pt-4"
-    >
-      {children}
-    </LiquidGlassSurface>
-  );
+function ClockSurface({ children }: { children: React.ReactNode }) {
+  return <div className="panel-clock">{children}</div>;
 }
 
 function DurationPicker() {
@@ -116,7 +105,7 @@ function DurationPicker() {
   );
 }
 
-export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
+export function FrostedFocusClock() {
   const { t } = useI18n();
 
   const focusModes = useWorkspaceStore((s) => s.focusModes);
@@ -271,15 +260,8 @@ export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
         : t.focus.phaseLongBreak;
 
   return (
-    <section
-      aria-label="中央专注时钟"
-      className={
-        studio
-          ? 'panel-content'
-          : 'z-clock flex w-full max-w-[404px] flex-col items-center px-3 select-none'
-      }
-    >
-      <ClockSurface studio={studio}>
+    <section aria-label="中央专注时钟" className="panel-content">
+      <ClockSurface>
         {/* Row 1 (Fixed h-8): Inline Focus Mode Dropdown + Quiet Phase Tabs */}
         <div
           inert={hideSecondary}
@@ -436,7 +418,7 @@ export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
                   activeTask ? 'text-[var(--glass-text)]' : 'text-[var(--glass-text-muted)]'
                 )}
               >
-                {activeTask ? activeTask.title : studio ? '添加本轮任务' : t.focus.noTask}
+                {activeTask ? activeTask.title : '添加本轮任务'}
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
                 {activeTask && (
@@ -546,27 +528,19 @@ export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
             aria-live="off"
             aria-label={`${statusLine} ${formattedTime}`}
             className="font-numeric text-[70px] font-light leading-none tracking-[-0.035em] text-[var(--glass-text)] [@media(max-height:800px)]:text-[60px]"
-            style={
-              studio
-                ? { fontSize: `min(23cqw, ${140 / formattedTime.length}cqw)` }
-                : { textShadow: '0 6px 28px rgba(0,0,0,0.34)' }
-            }
+            style={{ fontSize: `min(23cqw, ${140 / formattedTime.length}cqw)` }}
           >
-            {studio ? (
-              <button
-                type="button"
-                className="clock-face"
-                onClick={toggleClockFace}
-                aria-label={dials ? '切换数字时钟' : '切换指针时钟'}
-              >
-                {dials ? <DialClock time={formattedTime} /> : formattedTime}
-                <span className="clock-face-hint" aria-hidden="true">
-                  {dials ? '数字表盘' : '指针表盘'}
-                </span>
-              </button>
-            ) : (
-              formattedTime
-            )}
+            <button
+              type="button"
+              className="clock-face"
+              onClick={toggleClockFace}
+              aria-label={dials ? '切换数字时钟' : '切换指针时钟'}
+            >
+              {dials ? <DialClock time={formattedTime} /> : formattedTime}
+              <span className="clock-face-hint" aria-hidden="true">
+                {dials ? '数字表盘' : '指针表盘'}
+              </span>
+            </button>
           </div>
 
           <div className="clock-status mt-3 flex items-center gap-2 text-xs font-medium text-[var(--glass-text-secondary)]">
@@ -601,7 +575,7 @@ export function FrostedFocusClock({ studio = false }: { studio?: boolean }) {
           </div>
         </div>
 
-        {studio && !timer.isRunning && !isStopwatch && timer.phase === 'focus' && <DurationPicker />}
+        {!timer.isRunning && !isStopwatch && timer.phase === 'focus' && <DurationPicker />}
 
         {/* Row 4 (Fixed h-11): Primary CTA locked dead-center; Reset & Skip fade via opacity */}
         <div className="clock-actions mt-5 flex h-11 w-full items-center justify-center gap-4 [@media(max-height:800px)]:mt-4">

@@ -4,11 +4,6 @@ import { persist } from 'zustand/middleware';
 import type {
   AppConnector,
   AppSettings,
-  ComputerStyle,
-  CupStyle,
-  DeskDecorItem,
-  DeskMatStyle,
-  DeskSurfaceStyle,
   ExtensionId,
   ExtensionManifest,
   FocusModeProfile,
@@ -20,7 +15,6 @@ import type {
   PenBoxDrawingDoc,
   PenBoxMindMapDoc,
   PenBoxNoteDoc,
-  PenBoxStyle,
   ReminderList,
   ReminderTask,
   SmartListId,
@@ -33,7 +27,6 @@ import type {
   ToastKind,
   ToastMessage,
   WallpaperId,
-  WindowFrameStyle,
   WorldClockConfig,
 } from '../types/workspace';
 import { OFFICIAL_EXTENSIONS } from '../extensions/registry';
@@ -122,38 +115,30 @@ function createDefaultFocusModes(): FocusModeProfile[] {
   ];
 }
 
-function createDefaultDecor(): DeskDecorItem[] {
-  return [
-    { id: 'decor-lamp', type: 'lamp', enabled: true, slot: 0, active: true },
-    { id: 'decor-plant', type: 'plant', enabled: true, slot: 1 },
-    { id: 'decor-books', type: 'books', enabled: true, slot: 2 },
-    { id: 'decor-vinyl', type: 'vinyl', enabled: true, slot: 3, active: false },
-    { id: 'decor-cat', type: 'cat', enabled: false, slot: 4 },
-    { id: 'decor-candle', type: 'candle', enabled: false, slot: 5, active: true },
-  ];
-}
-
 function createDefaultFurniture(): FurnitureConfig {
   return {
-    layout: 'studio',
     studioLampOn: true,
+    studioCandleOn: true,
+    phoneOn: true,
     placement: initialPlacement(),
     clockFace: 'digits',
     wallpaperId: 'alpine_morning',
     customWallpaperDataUrl: null,
-    windowFrame: 'modern-black',
-    deskSurface: 'matte-charcoal',
-    deskMatStyle: 'wool-felt',
-    computerStyle: 'studio-display',
-    cupStyle: 'clear-glass',
-    penBoxStyle: 'wood-drawer',
-    decorItems: createDefaultDecor(),
   };
 }
 
-function restoreFurniture(input:Partial<FurnitureConfig> & {studioView?:unknown}) {
-  const { studioView: _obsolete, ...settings } = input;
-  return { ...settings, placement: validPlacement(settings.placement) };
+function restoreFurniture(input: Partial<FurnitureConfig>): FurnitureConfig {
+  const def = createDefaultFurniture();
+  return {
+    studioLampOn: typeof input.studioLampOn === 'boolean' ? input.studioLampOn : def.studioLampOn,
+    studioCandleOn: typeof input.studioCandleOn === 'boolean' ? input.studioCandleOn : def.studioCandleOn,
+    phoneOn: typeof input.phoneOn === 'boolean' ? input.phoneOn : def.phoneOn,
+    placement: input.placement ? validPlacement(input.placement) : def.placement,
+    clockFace: input.clockFace === 'dials' ? 'dials' : 'digits',
+    wallpaperId: (typeof input.wallpaperId === 'string' ? input.wallpaperId : def.wallpaperId) as WallpaperId,
+    customWallpaperDataUrl:
+      typeof input.customWallpaperDataUrl === 'string' ? input.customWallpaperDataUrl : null,
+  };
 }
 
 function createDefaultWorldClocks(): WorldClockConfig[] {
@@ -375,7 +360,7 @@ function createDefaultNotes(): PenBoxNoteDoc[] {
       title: '桌面速记',
       tags: ['速记', '灵感'],
       updatedAt: new Date().toISOString(),
-      content: `# 桌面速记\n\n点击首页书桌右侧的**笔盒**即可直接追加一条新想法到这里。\n`,
+      content: `# 桌面速记\n\n点击主页桌面上的**笔盒**即可直接追加一条新想法到这里。\n`,
     },
   ];
 }
@@ -497,8 +482,9 @@ export interface WorkspaceState {
   checkConnectorAccess: (connector: AppConnector) => { allowed: boolean; mode?: FocusModeProfile };
 
   // Furniture & Scenery
-  setDeskLayout: (layout: FurnitureConfig['layout']) => void;
   toggleStudioLamp: () => void;
+  toggleStudioCandle: () => void;
+  togglePhoneDisplay: () => void;
   studioFocus: boolean;
   notebookAwake: boolean;
   setStudioFocus: (focus: boolean) => void;
@@ -507,15 +493,6 @@ export interface WorkspaceState {
   setCountdownMinutes: (minutes: number) => void;
   toggleClockFace: () => void;
   setWallpaper: (id: WallpaperId, customDataUrl?: string | null) => void;
-  setWindowFrame: (frame: WindowFrameStyle) => void;
-  setDeskSurface: (surface: DeskSurfaceStyle) => void;
-  setDeskMatStyle: (mat: DeskMatStyle) => void;
-  setComputerStyle: (style: ComputerStyle) => void;
-  setCupStyle: (style: CupStyle) => void;
-  setPenBoxStyle: (style: PenBoxStyle) => void;
-  toggleDecorItem: (id: string) => void;
-  toggleDecorActive: (id: string) => void;
-  moveDecorItem: (id: string, direction: 'left' | 'right') => void;
 
   // World Clocks
   updateWorldClock: (id: string, patch: Partial<Omit<WorldClockConfig, 'id'>>) => void;
@@ -863,7 +840,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         return { allowed, mode };
       },
 
-      setDeskLayout: (layout) => set((s) => ({ furniture: { ...s.furniture, layout } })),
       toggleClockFace: () => set((s) => ({
         furniture: { ...s.furniture, clockFace: s.furniture.clockFace === 'dials' ? 'digits' : 'dials' },
       })),
@@ -890,6 +866,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       toggleStudioLamp: () => set((s) => ({
         furniture: { ...s.furniture, studioLampOn: !s.furniture.studioLampOn },
       })),
+      toggleStudioCandle: () => set((s) => ({
+        furniture: { ...s.furniture, studioCandleOn: !s.furniture.studioCandleOn },
+      })),
+      togglePhoneDisplay: () => set((s) => ({
+        furniture: { ...s.furniture, phoneOn: !s.furniture.phoneOn },
+      })),
       setWallpaper: (id, customDataUrl) =>
         set((s) => ({
           furniture: {
@@ -901,56 +883,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 : s.furniture.customWallpaperDataUrl,
           },
         })),
-
-      setWindowFrame: (windowFrame) =>
-        set((s) => ({ furniture: { ...s.furniture, windowFrame } })),
-      setDeskSurface: (deskSurface) =>
-        set((s) => ({ furniture: { ...s.furniture, deskSurface } })),
-      setDeskMatStyle: (deskMatStyle) =>
-        set((s) => ({ furniture: { ...s.furniture, deskMatStyle } })),
-      setComputerStyle: (computerStyle) =>
-        set((s) => ({ furniture: { ...s.furniture, computerStyle } })),
-      setCupStyle: (cupStyle) => set((s) => ({ furniture: { ...s.furniture, cupStyle } })),
-      setPenBoxStyle: (penBoxStyle) =>
-        set((s) => ({ furniture: { ...s.furniture, penBoxStyle } })),
-
-      toggleDecorItem: (id) =>
-        set((s) => ({
-          furniture: {
-            ...s.furniture,
-            decorItems: s.furniture.decorItems.map((item) =>
-              item.id === id ? { ...item, enabled: !item.enabled } : item
-            ),
-          },
-        })),
-
-      toggleDecorActive: (id) =>
-        set((s) => ({
-          furniture: {
-            ...s.furniture,
-            decorItems: s.furniture.decorItems.map((item) =>
-              item.id === id ? { ...item, active: !item.active } : item
-            ),
-          },
-        })),
-
-      moveDecorItem: (id, direction) =>
-        set((s) => {
-          const sorted = [...s.furniture.decorItems].sort((a, b) => a.slot - b.slot);
-          const idx = sorted.findIndex((i) => i.id === id);
-          if (idx === -1) return s;
-          const targetIdx = direction === 'left' ? idx - 1 : idx + 1;
-          if (targetIdx < 0 || targetIdx >= sorted.length) return s;
-          const swap = sorted[targetIdx];
-          sorted[targetIdx] = sorted[idx];
-          sorted[idx] = swap;
-          return {
-            furniture: {
-              ...s.furniture,
-              decorItems: sorted.map((item, slot) => ({ ...item, slot })),
-            },
-          };
-        }),
 
       updateWorldClock: (id, patch) =>
         set((s) => ({
@@ -1308,11 +1240,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           }
           set((s) => ({
             furniture: data.furniture
-              ? {
-                  ...s.furniture,
-                  ...restoreFurniture(data.furniture),
-                  deskMatStyle: data.furniture.deskMatStyle ?? s.furniture.deskMatStyle,
-                }
+              ? restoreFurniture({ ...s.furniture, ...data.furniture })
               : s.furniture,
             worldClocks: Array.isArray(data.worldClocks) ? data.worldClocks : s.worldClocks,
             focusModes: Array.isArray(data.focusModes) ? data.focusModes : s.focusModes,
@@ -1414,26 +1342,16 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'studyfocusdeskskill-v2',
-      version: 6,
-      migrate: (persisted: unknown, version: number) => {
+      version: 7,
+      migrate: (persisted: unknown) => {
         const p = (persisted ?? {}) as Partial<WorkspaceState> & {
           settings?: Partial<AppSettings>;
-          furniture?: Partial<FurnitureConfig>;
+          furniture?: Partial<FurnitureConfig> & Record<string, unknown>;
         };
-        const defFurniture = createDefaultFurniture();
         const defSettings = createDefaultSettings();
-        const shouldUpgradeScene = version < 3 && (!p.furniture?.deskSurface || p.furniture.deskSurface === 'walnut');
         return {
           ...p,
-          furniture: {
-            ...defFurniture,
-            ...restoreFurniture(p.furniture ?? {}),
-            deskSurface: shouldUpgradeScene ? defFurniture.deskSurface : (p.furniture?.deskSurface ?? defFurniture.deskSurface),
-            deskMatStyle: p.furniture?.deskMatStyle ?? defFurniture.deskMatStyle,
-            penBoxStyle: version < 3 && p.furniture?.penBoxStyle === 'frosted-acrylic'
-              ? defFurniture.penBoxStyle
-              : (p.furniture?.penBoxStyle ?? defFurniture.penBoxStyle),
-          },
+          furniture: restoreFurniture(p.furniture ?? {}),
           settings: {
             glassBlurStrength:
               typeof p.settings?.glassBlurStrength === 'number'

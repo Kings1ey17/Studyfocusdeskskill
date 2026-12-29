@@ -47,7 +47,7 @@ afterEach(() => {
 
 describe('desk editor', () => {
   it('previews valid, occupied and invalid states and rolls back collisions, edge drops and cancellation', () => {
-    const phone = screen.getByRole('button', { name: '横屏手机' });
+    const phone = screen.getByRole('button', { name: '双时区手机' });
     const surface = screen.getByRole('group', { name: '桌面网格' });
     phone.setPointerCapture = surface.setPointerCapture = vi.fn();
     pointer(phone, 'pointerdown', 5, 0);
@@ -55,7 +55,7 @@ describe('desk editor', () => {
     expect(shape('phone')).toHaveAttribute('data-state', 'valid');
     pointer(phone, 'pointerup', 20, 5.5);
     expect(shape('phone')).toHaveAttribute('data-state', 'occupied');
-    expect(layout().phone).toBeUndefined();
+    expect(layout().phone).toEqual(initialPlacement().phone);
     for (const row of [13, 23]) {
       pointer(surface, 'pointerdown', 20, 5.5);
       pointer(surface, 'pointermove', 20, row);

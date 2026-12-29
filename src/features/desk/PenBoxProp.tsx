@@ -1,34 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, FileText, Network, PencilRuler, Send, X } from 'lucide-react';
-import type { PenBoxStyle } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { useI18n } from '../../i18n/useI18n';
-import { cn } from '../../lib/cn';
 import { LiquidGlassSurface } from '../../components/glass/LiquidGlassSurface';
 
-export interface PenBoxPropProps {
-  studio?: boolean;
-  isLampOn?: boolean;
-  className?: string;
-}
-
-const PENBOX_ASSETS: Record<PenBoxStyle, { src: string; extraFilter?: string }> = {
-  'wood-drawer': { src: '/props/penbox_walnut.png' },
-  'frosted-acrylic': { src: '/props/penbox_acrylic.png' },
-  'canvas-pouch': { src: '/props/penbox_walnut.png', extraFilter: 'saturate(0.75) brightness(1.06)' },
-  'brushed-aluminum': {
-    src: '/props/penbox_acrylic.png',
-    extraFilter: 'brightness(1.22) contrast(1.08)',
-  },
-};
-
 /**
- * Photorealistic solid walnut + brass caddy (Hasselblad photo) & smoked architectural
- * acrylic pen organizer (raytraced). Clicking opens an anchored quick-note popover
- * positioned cleanly away from the center Studio Display clock and status label.
+ * Interactive anchor placed over the physical Blender 3D walnut & brass pen box.
+ * Clicking opens a smoked-glass quick-note capture popover with direct links to
+ * the mind map, drawing board, and full Markdown notes studio.
  */
-export function PenBoxProp({ studio = false, isLampOn = true, className }: PenBoxPropProps) {
-  const penBoxStyle = useWorkspaceStore((s) => s.furniture.penBoxStyle);
+export function PenBoxProp() {
   const enabled = useWorkspaceStore((s) => Boolean(s.enabledExtensions['pen-box-studio']));
   const openPenBoxStudio = useWorkspaceStore((s) => s.openPenBoxStudio);
   const quickAddPenBoxNote = useWorkspaceStore((s) => s.quickAddPenBoxNote);
@@ -86,20 +67,14 @@ export function PenBoxProp({ studio = false, isLampOn = true, className }: PenBo
     savedTimerRef.current = window.setTimeout(() => setSavedFlag(false), 1800);
   };
 
-  const asset = PENBOX_ASSETS[penBoxStyle] ?? PENBOX_ASSETS['wood-drawer'];
-
   return (
-    <div
-      ref={containerRef}
-      className={cn('relative flex flex-col items-center', studio && 'studio-pens', className)}
-    >
-      {/* Anchored Quick-Note Capture Popover (clears Studio Display completely) */}
+    <div ref={containerRef} className="studio-penbox relative size-full">
       {popoverOpen && (
         <LiquidGlassSurface
           variant="elevated"
           role="dialog"
           aria-label="笔盒快速记录"
-          className="anim-glass-enter absolute bottom-full -right-[84px] z-popover mb-4 w-[264px] rounded-2xl p-3.5 text-left xl:-right-[212px] xl:mb-4"
+          className="anim-glass-enter penbox-popover absolute bottom-full left-1/2 z-popover mb-3 w-[264px] -translate-x-1/2 rounded-2xl p-3.5 text-left"
         >
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--glass-text)]">快速记录灵感</span>
@@ -181,58 +156,13 @@ export function PenBoxProp({ studio = false, isLampOn = true, className }: PenBo
         type="button"
         onClick={handleToggle}
         aria-expanded={popoverOpen}
-        aria-label={enabled ? (studio ? '触控板 · 快速记录' : '笔盒：点击快速记录，或打开笔盒工作室') : t.desk.penBoxDisabledTooltip}
-        className={cn(
-          studio
-            ? 'studio-target group size-full'
-            : 'lg-prop-btn group relative flex flex-col items-center focus:outline-none',
-          !enabled && 'opacity-55'
-        )}
+        aria-label={enabled ? '笔盒 · 快速记录' : t.desk.penBoxDisabledTooltip}
+        className="studio-target group size-full"
       >
         {!popoverOpen && (
-          <span
-            className="lg-surface lg-elevated pointer-events-none absolute -top-8 left-1/2 z-popover -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-medium text-[var(--glass-text)] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 group-focus-visible:opacity-100"
-            aria-hidden="true"
-          >
-            快速记录 / 工作室
+          <span aria-hidden="true" className="target-tip">
+            笔盒 · 快速记录
           </span>
-        )}
-
-        {!studio && (
-          <>
-            <div className="relative h-[108px] w-[72px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[58px]">
-              <img
-                src={asset.src}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className="h-full w-full select-none object-contain object-bottom"
-                style={{
-                  filter: [isLampOn ? 'brightness(1.03)' : 'brightness(0.92)', asset.extraFilter ?? '']
-                    .filter(Boolean)
-                    .join(' '),
-                }}
-              />
-            </div>
-
-            {/* Dual shadow: tight contact occlusion + soft forward-right cast */}
-            <div
-              className="pointer-events-none -mt-1.5 h-2 w-[78%] rounded-full blur-[1px]"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.85) 0%, rgba(2, 3, 5, 0.38) 60%, transparent 86%)',
-              }}
-              aria-hidden="true"
-            />
-            <div
-              className="pointer-events-none -mt-1.5 ml-5 h-3 w-[94%] rounded-full blur-[4px]"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(2, 3, 5, 0.45) 0%, transparent 78%)',
-              }}
-              aria-hidden="true"
-            />
-          </>
         )}
       </button>
     </div>
